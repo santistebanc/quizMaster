@@ -1,6 +1,6 @@
 import { setup } from "xstate";
 import { roundMachine } from "./roundMachine";
-import { getGame, setCurrentRound, resetAllAnswers } from "./gameStore";
+import { getGameRef, setCurrentRound, resetAllAnswers } from "./gameLogic";
 
 export const gameMachine = setup({
   types: {
@@ -18,7 +18,7 @@ export const gameMachine = setup({
       setCurrentRound(0);
     },
     advanceRound: () => {
-      const g = getGame();
+      const g = getGameRef();
       const next = (g.currentRound ?? -1) + 1;
       if (next < g.rounds.length) {
         setCurrentRound(next);
@@ -31,7 +31,7 @@ export const gameMachine = setup({
   },
   guards: {
     hasMoreRounds: () => {
-      const g = getGame();
+      const g = getGameRef();
       const next = (g.currentRound ?? -1) + 1;
       return next < g.rounds.length;
     },

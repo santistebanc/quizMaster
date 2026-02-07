@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:partykit": "npx partykit dev",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "@xstate/react": "^6.0.0",
+    "partykit": "^0.0.115",
+    "partysocket": "^1.1.11",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "xstate": "^5.26.0"

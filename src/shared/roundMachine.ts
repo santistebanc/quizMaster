@@ -1,7 +1,7 @@
 import { setup, sendTo } from "xstate";
 import { questionRevealMachine } from "./questionRevealMachine";
 import {
-  getGame,
+  getGameRef,
   getPlayers,
   getCurrentQuestion,
   getRoundAnswers,
@@ -11,7 +11,7 @@ import {
   setEvaluation,
   addOptionAnswer,
   givePoints,
-} from "./gameStore";
+} from "./gameLogic";
 
 export const roundMachine = setup({
   types: {
@@ -43,17 +43,17 @@ export const roundMachine = setup({
     },
     setAnswerGiven: ({ event }) => {
       if (event.type !== "answerSubmit") return;
-      const buzzer = getCurrentBuzzer(getGame());
+      const buzzer = getCurrentBuzzer(getGameRef());
       if (!buzzer) return;
       storeSetAnswerGiven(buzzer.playerId, event.answerGiven);
     },
     setAnswerCorrect: () => {
-      const buzzer = getCurrentBuzzer(getGame());
+      const buzzer = getCurrentBuzzer(getGameRef());
       if (!buzzer) return;
       setEvaluation(buzzer.playerId, "correct");
     },
     setAnswerWrong: () => {
-      const buzzer = getCurrentBuzzer(getGame());
+      const buzzer = getCurrentBuzzer(getGameRef());
       if (!buzzer) return;
       setEvaluation(buzzer.playerId, "wrong");
     },
@@ -76,12 +76,12 @@ export const roundMachine = setup({
   },
   guards: {
     thereAreMoreBuzzers: () => {
-      const g = getGame();
+      const g = getGameRef();
       return getCurrentBuzzer(g) !== null;
     },
     allPlayersHaveBuzzed: ({ event }) => {
       if (event.type !== "playerBuzz") return false;
-      const g = getGame();
+      const g = getGameRef();
       const players = getPlayers(g);
       const answers = getRoundAnswers(g);
       const alreadyIn = answers.some((a) => a.playerId === event.playerId);
@@ -89,7 +89,7 @@ export const roundMachine = setup({
       return countAfter >= players.length;
     },
     allPlayersInBuzzerList: () => {
-      const g = getGame();
+      const g = getGameRef();
       const players = getPlayers(g);
       const answers = getRoundAnswers(g);
       return players.every((p) => answers.some((a) => a.playerId === p.id));
@@ -119,7 +119,7 @@ export const roundMachine = setup({
         src: "questionReveal",
         id: "questionReveal",
         input: () => ({
-          questionText: getCurrentQuestion(getGame())?.text ?? "",
+          questionText: getCurrentQuestion(getGameRef())?.text ?? "",
         }),
       },
       initial: "Questioning",

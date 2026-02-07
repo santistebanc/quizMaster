@@ -1,13 +1,4 @@
-import type { User, Round, Config, Game } from "./types";
-
-// ── Users ───────────────────────────────────────────
-
-const sampleUsers: User[] = [
-  { id: "u1", type: "player", isAdmin: true, name: "Alice" },
-  { id: "u2", type: "player", isAdmin: false, name: "Bob" },
-  { id: "u3", type: "player", isAdmin: false, name: "Charlie" },
-  { id: "u4", type: "screen", isAdmin: false, name: "Main Screen" },
-];
+import type { Round, Config, Game } from "./types";
 
 // ── Rounds ──────────────────────────────────────────
 
@@ -59,8 +50,8 @@ const defaultConfig: Config = {
 // ── Initial Game ────────────────────────────────────
 
 export const initialGame: Game = {
-  roomId: "room-001",
-  users: sampleUsers,
+  roomId: "",
+  users: [],
   rounds: sampleRounds,
   currentRound: null,
   config: defaultConfig,
