@@ -1,22 +1,19 @@
-import { useGame } from "../../GameContext";
-import { getCurrentQuestion } from "../../shared/gameLogic";
+import { useCurrentGame } from "../../hooks/useCurrentGame";
 
 export function WordReveal() {
-  const { game, revealContext } = useGame();
-  if (!game) return null;
-  const question = getCurrentQuestion(game);
-  if (!question) return null;
+  const data = useCurrentGame();
+  if (!data?.question) return null;
 
-  const words = revealContext?.words ?? question.text.split(/\s+/);
-  const currentIdx = revealContext?.currentWordIndex ?? -1;
-  const allRevealed = !revealContext;
+  const { revealWords, revealIndex, questionPhase } = data;
+  const words = revealWords.length > 0 ? revealWords : data.question.text.split(/\s+/);
+  const allRevealed = !questionPhase;
 
   return (
     <p className="question-text">
       {words.map((word: string, i: number) => (
         <span
           key={i}
-          className={`word ${allRevealed || i <= currentIdx ? "revealed" : "hidden"}`}
+          className={`word ${allRevealed || i <= revealIndex ? "revealed" : "hidden"}`}
         >
           {word}{" "}
         </span>

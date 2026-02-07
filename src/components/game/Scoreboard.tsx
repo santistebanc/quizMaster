@@ -5,7 +5,7 @@ export function Scoreboard() {
   const data = useCurrentGame();
   if (!data) return null;
 
-  const { players, game, getPoints } = data;
+  const { players, getPoints } = data;
   const sorted = [...players].sort(
     (a, b) => getPoints(b.id) - getPoints(a.id)
   );

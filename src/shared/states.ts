@@ -1,3 +1,5 @@
+import type { GameEvent, RoundEvent } from "./protocol";
+
 // ── Game States ─────────────────────────────────────
 
 export type GameState =
@@ -15,17 +17,14 @@ export const GAME_STATE = {
 
 // ── Round States ────────────────────────────────────
 
-export type QuestionSubState =
+export type RoundState =
+  | "IntroScreen"
+  | "CategoryReveal"
   | "Questioning"
   | "GivingAnswer"
   | "AnswerEvaluation"
   | "AnswerCorrect"
-  | "AnswerWrong";
-
-export type RoundState =
-  | "IntroScreen"
-  | "CategoryReveal"
-  | `QuestionPhase.${QuestionSubState}`
+  | "AnswerWrong"
   | "OptionsReveal"
   | "SelectedOptionsReveal"
   | "CorrectOptionReveal"
@@ -36,11 +35,11 @@ export type RoundState =
 export const ROUND_STATE = {
   IntroScreen: "IntroScreen",
   CategoryReveal: "CategoryReveal",
-  Questioning: "QuestionPhase.Questioning",
-  GivingAnswer: "QuestionPhase.GivingAnswer",
-  AnswerEvaluation: "QuestionPhase.AnswerEvaluation",
-  AnswerCorrect: "QuestionPhase.AnswerCorrect",
-  AnswerWrong: "QuestionPhase.AnswerWrong",
+  Questioning: "Questioning",
+  GivingAnswer: "GivingAnswer",
+  AnswerEvaluation: "AnswerEvaluation",
+  AnswerCorrect: "AnswerCorrect",
+  AnswerWrong: "AnswerWrong",
   OptionsReveal: "OptionsReveal",
   SelectedOptionsReveal: "SelectedOptionsReveal",
   CorrectOptionReveal: "CorrectOptionReveal",
@@ -49,9 +48,21 @@ export const ROUND_STATE = {
   FinishedRound: "FinishedRound",
 } as const satisfies Record<string, RoundState>;
 
-// ── Admin Event Maps ────────────────────────────────
+// ── Question-Phase States ───────────────────────────
 
-export const ROUND_STATE_EVENTS: Partial<Record<RoundState, string[]>> = {
+export const QUESTION_PHASE_STATES = new Set<RoundState>([
+  ROUND_STATE.Questioning,
+  ROUND_STATE.GivingAnswer,
+  ROUND_STATE.AnswerEvaluation,
+  ROUND_STATE.AnswerCorrect,
+  ROUND_STATE.AnswerWrong,
+]);
+
+// ── Admin Event Maps (strongly typed) ───────────────
+
+type EventType = GameEvent["type"] | RoundEvent["type"];
+
+export const ROUND_STATE_EVENTS: Partial<Record<RoundState, EventType[]>> = {
   [ROUND_STATE.IntroScreen]: ["introTimeout"],
   [ROUND_STATE.CategoryReveal]: ["categoryTimeout"],
   [ROUND_STATE.Questioning]: ["wordTimeout"],
@@ -70,7 +81,7 @@ export const ROUND_STATE_EVENTS: Partial<Record<RoundState, string[]>> = {
   [ROUND_STATE.Scoring]: ["finishRound"],
 };
 
-export const GAME_STATE_EVENTS: Partial<Record<GameState, string[]>> = {
+export const GAME_STATE_EVENTS: Partial<Record<GameState, EventType[]>> = {
   [GAME_STATE.RoundComplete]: ["nextRound", "resetGame"],
   [GAME_STATE.GameOver]: ["resetGame"],
   [GAME_STATE.PlayingRound]: ["resetGame"],
@@ -78,36 +89,29 @@ export const GAME_STATE_EVENTS: Partial<Record<GameState, string[]>> = {
 
 // ── Derived Helpers ─────────────────────────────────
 
-const PRE_QUESTION_STATES = new Set<string>([
+const PRE_QUESTION_STATES = new Set<RoundState>([
   ROUND_STATE.IntroScreen,
   ROUND_STATE.CategoryReveal,
 ]);
 
-const SCORING_DONE_STATES = new Set<string>([
+const SCORING_DONE_STATES = new Set<RoundState>([
   ROUND_STATE.Scoring,
   ROUND_STATE.FinishedRound,
   ROUND_STATE.CorrectOptionReveal,
   ROUND_STATE.SelectedOptionsReveal,
 ]);
 
-export function isQuestionVisible(roundState: string | null): boolean {
+export function isQuestionVisible(roundState: RoundState | null): boolean {
   if (!roundState) return false;
   return !PRE_QUESTION_STATES.has(roundState);
 }
 
-export function isScoringDone(roundState: string | null): boolean {
+export function isScoringDone(roundState: RoundState | null): boolean {
   if (!roundState) return false;
   return SCORING_DONE_STATES.has(roundState);
 }
 
-export function isQuestionPhase(roundState: string | null): boolean {
+export function isQuestionPhase(roundState: RoundState | null): boolean {
   if (!roundState) return false;
-  return roundState.startsWith("QuestionPhase.");
-}
-
-export function getQuestionSubState(
-  roundState: string | null
-): QuestionSubState | null {
-  if (!roundState || !roundState.startsWith("QuestionPhase.")) return null;
-  return roundState.replace("QuestionPhase.", "") as QuestionSubState;
+  return QUESTION_PHASE_STATES.has(roundState);
 }

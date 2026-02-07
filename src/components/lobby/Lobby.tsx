@@ -1,5 +1,6 @@
 import { useGame } from "../../GameContext";
 import type { User } from "../../shared/types";
+import "./Lobby.css";
 
 export function Lobby() {
   const { game, sendEvent, isPrivileged } = useGame();

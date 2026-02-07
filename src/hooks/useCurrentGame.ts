@@ -8,12 +8,11 @@ import {
   getPlayerPoints,
   getSelectedOptions,
 } from "../shared/gameLogic";
-import type { GameState, RoundState, QuestionSubState } from "../shared/states";
+import type { GameState, RoundState } from "../shared/states";
 import {
   isScoringDone as checkScoringDone,
   isQuestionVisible as checkQuestionVisible,
   isQuestionPhase as checkQuestionPhase,
-  getQuestionSubState,
 } from "../shared/states";
 
 export interface CurrentGameData {
@@ -25,7 +24,8 @@ export interface CurrentGameData {
   selectedOptions: Answer[];
   gameState: GameState;
   roundState: RoundState | null;
-  questionSubState: QuestionSubState | null;
+  revealIndex: number;
+  revealWords: string[];
   scoringDone: boolean;
   questionVisible: boolean;
   questionPhase: boolean;
@@ -37,8 +37,10 @@ export interface CurrentGameData {
  * or null if the game isn't loaded yet.
  */
 export function useCurrentGame(): CurrentGameData | null {
-  const { game, gameState, roundState } = useGame();
+  const { game } = useGame();
   if (!game) return null;
+
+  const { gameState, roundState } = game;
 
   return {
     game,
@@ -47,9 +49,10 @@ export function useCurrentGame(): CurrentGameData | null {
     roundAnswers: getRoundAnswers(game),
     currentBuzzer: getCurrentBuzzer(game),
     selectedOptions: getSelectedOptions(game),
-    gameState: gameState as GameState,
-    roundState: roundState as RoundState | null,
-    questionSubState: getQuestionSubState(roundState),
+    gameState,
+    roundState,
+    revealIndex: game.revealIndex,
+    revealWords: game.revealWords,
     scoringDone: checkScoringDone(roundState),
     questionVisible: checkQuestionVisible(roundState),
     questionPhase: checkQuestionPhase(roundState),

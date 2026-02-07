@@ -1,15 +1,10 @@
-import type { Game, Answer, User, Question } from "./types";
+import type { Game, Round, Answer, User, Question } from "./types";
 
-// ── Injectable Game Reference ───────────────────────
+// ── Current Round Helper ────────────────────────────
 
-let gameRef: Game = null!;
-
-export function setGameRef(g: Game) {
-  gameRef = g;
-}
-
-export function getGameRef(): Game {
-  return gameRef;
+export function getCurrentRound(g: Game): Round | null {
+  if (g.currentRound == null) return null;
+  return g.rounds[g.currentRound] ?? null;
 }
 
 // ── Derived Getters (pure functions) ────────────────
@@ -19,14 +14,11 @@ export function getPlayers(g: Game): User[] {
 }
 
 export function getCurrentQuestion(g: Game): Question | null {
-  if (g.currentRound == null) return null;
-  const round = g.rounds[g.currentRound];
-  return round?.question ?? null;
+  return getCurrentRound(g)?.question ?? null;
 }
 
 export function getRoundAnswers(g: Game): Answer[] {
-  if (g.currentRound == null) return [];
-  return g.rounds[g.currentRound]?.answers ?? [];
+  return getCurrentRound(g)?.answers ?? [];
 }
 
 export function getPlayerPoints(g: Game, playerId: string): number {
@@ -42,31 +34,26 @@ export function getPlayerPoints(g: Game, playerId: string): number {
 }
 
 export function getBuzzerPlayers(g: Game): Answer[] {
-  const answers = getRoundAnswers(g);
-  return answers.filter((a) => a.buzzed);
+  return getRoundAnswers(g).filter((a) => a.buzzed);
 }
 
 export function getCurrentBuzzer(g: Game): Answer | null {
-  const answers = getRoundAnswers(g);
   return (
-    answers.find((a) => a.buzzed && a.evaluation === undefined) ?? null
+    getRoundAnswers(g).find((a) => a.buzzed && a.evaluation === undefined) ??
+    null
   );
 }
 
 export function getSelectedOptions(g: Game): Answer[] {
-  const answers = getRoundAnswers(g);
-  return answers.filter((a) => !a.buzzed && a.evaluation !== undefined);
+  return getRoundAnswers(g).filter(
+    (a) => !a.buzzed && a.evaluation !== undefined
+  );
 }
 
-// ── Mutations ───────────────────────────────────────
+// ── Mutations (all take game as first arg) ──────────
 
-export function setCurrentRound(index: number | null) {
-  gameRef.currentRound = index;
-}
-
-export function addBuzzAnswer(playerId: string) {
-  if (gameRef.currentRound == null) return;
-  const round = gameRef.rounds[gameRef.currentRound];
+export function addBuzzAnswer(g: Game, playerId: string) {
+  const round = getCurrentRound(g);
   if (!round) return;
   if (round.answers.some((a) => a.playerId === playerId)) return;
   round.answers = [
@@ -82,9 +69,8 @@ export function addBuzzAnswer(playerId: string) {
   ];
 }
 
-export function setAnswerGiven(playerId: string, text: string) {
-  if (gameRef.currentRound == null) return;
-  const round = gameRef.rounds[gameRef.currentRound];
+export function setAnswerGiven(g: Game, playerId: string, text: string) {
+  const round = getCurrentRound(g);
   if (!round) return;
   round.answers = round.answers.map((a) =>
     a.playerId === playerId ? { ...a, answerGiven: text } : a
@@ -92,20 +78,23 @@ export function setAnswerGiven(playerId: string, text: string) {
 }
 
 export function setEvaluation(
+  g: Game,
   playerId: string,
   evaluation: "correct" | "wrong"
 ) {
-  if (gameRef.currentRound == null) return;
-  const round = gameRef.rounds[gameRef.currentRound];
+  const round = getCurrentRound(g);
   if (!round) return;
   round.answers = round.answers.map((a) =>
     a.playerId === playerId ? { ...a, evaluation } : a
   );
 }
 
-export function addOptionAnswer(playerId: string, answerGiven: string) {
-  if (gameRef.currentRound == null) return;
-  const round = gameRef.rounds[gameRef.currentRound];
+export function addOptionAnswer(
+  g: Game,
+  playerId: string,
+  answerGiven: string
+) {
+  const round = getCurrentRound(g);
   if (!round) return;
   const correct = round.question.answer === answerGiven;
   const evaluation = correct ? ("correct" as const) : ("wrong" as const);
@@ -130,16 +119,15 @@ export function addOptionAnswer(playerId: string, answerGiven: string) {
   }
 }
 
-export function givePoints() {
-  if (gameRef.currentRound == null) return;
-  const round = gameRef.rounds[gameRef.currentRound];
+export function givePoints(g: Game) {
+  const round = getCurrentRound(g);
   if (!round) return;
   const {
     correctBuzzPoints,
     wrongBuzzPoints,
     correctOptionPoints,
     wrongOptionPoints,
-  } = gameRef.config;
+  } = g.config;
   round.answers = round.answers.map((a) => {
     if (a.evaluation === undefined) return a;
     let points: number;
@@ -154,8 +142,8 @@ export function givePoints() {
   });
 }
 
-export function resetAllAnswers() {
-  for (const round of gameRef.rounds) {
+export function resetAllAnswers(g: Game) {
+  for (const round of g.rounds) {
     round.answers = [];
   }
 }

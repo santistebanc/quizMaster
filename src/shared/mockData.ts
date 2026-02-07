@@ -55,4 +55,10 @@ export const initialGame: Game = {
   rounds: sampleRounds,
   currentRound: null,
   config: defaultConfig,
+  // State
+  gameState: "Lobby",
+  roundState: null,
+  revealIndex: -1,
+  revealWords: [],
+  revealPaused: false,
 };

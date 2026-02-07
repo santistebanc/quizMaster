@@ -1,3 +1,5 @@
+import type { GameState, RoundState } from "./states";
+
 // ── Core Types ──────────────────────────────────────
 
 export interface Game {
@@ -6,6 +8,12 @@ export interface Game {
   rounds: Round[];
   currentRound: number | null;
   config: Config;
+  // State (single source of truth)
+  gameState: GameState;
+  roundState: RoundState | null;
+  revealIndex: number;
+  revealWords: string[];
+  revealPaused: boolean;
 }
 
 export interface Config {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../GameContext";
+import "./JoinScreen.css";
 
 export function JoinScreen() {
   const { join } = useGame();

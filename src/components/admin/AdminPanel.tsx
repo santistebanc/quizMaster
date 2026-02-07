@@ -3,16 +3,18 @@ import {
   ROUND_STATE_EVENTS,
   GAME_STATE_EVENTS,
 } from "../../shared/states";
-import type { GameState, RoundState } from "../../shared/states";
+import "./AdminPanel.css";
 
 export function AdminPanel() {
-  const { isPrivileged, sendEvent, gameState, roundState } = useGame();
-  if (!isPrivileged) return null;
+  const { isPrivileged, sendEvent, game } = useGame();
+  if (!isPrivileged || !game) return null;
+
+  const { gameState, roundState } = game;
 
   const roundButtons = roundState
-    ? ROUND_STATE_EVENTS[roundState as RoundState] ?? []
+    ? ROUND_STATE_EVENTS[roundState] ?? []
     : [];
-  const gameButtons = GAME_STATE_EVENTS[gameState as GameState] ?? [];
+  const gameButtons = GAME_STATE_EVENTS[gameState] ?? [];
 
   const hasButtons = roundButtons.length > 0 || gameButtons.length > 0;
   if (!hasButtons) return null;

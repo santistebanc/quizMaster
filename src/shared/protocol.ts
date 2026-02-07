@@ -2,8 +2,7 @@ import type { Game } from "./types";
 
 // ── Client -> Server ────────────────────────────────
 
-export type ClientMessage =
-  | { type: "event"; event: GameEvent | RoundEvent };
+export type ClientMessage = { type: "event"; event: GameEvent | RoundEvent };
 
 export type GameEvent =
   | { type: "startGame" }
@@ -31,14 +30,5 @@ export type RoundEvent =
 
 export type ServerMessage =
   | { type: "welcome"; userId: string }
-  | {
-      type: "sync";
-      game: Game;
-      gameState: string;
-      roundState: string | null;
-      revealContext: {
-        currentWordIndex: number;
-        words: string[];
-      } | null;
-    }
+  | { type: "sync"; game: Game }
   | { type: "error"; message: string };

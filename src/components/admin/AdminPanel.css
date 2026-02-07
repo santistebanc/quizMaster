@@ -1,0 +1,31 @@
+/* ── Admin Panel ─────────────────────────────────── */
+.admin-panel {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #222;
+}
+
+.admin-title {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #444;
+  margin-bottom: 0.75rem;
+}
+
+.admin-state {
+  font-size: 0.75rem;
+  color: #4ade80;
+  background: #1a3a2a;
+  border: 1px solid #2d5a3d;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.admin-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
