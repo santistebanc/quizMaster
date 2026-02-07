@@ -1,26 +1,26 @@
-import { setup, assign, sendTo } from "xstate";
-import type { Question, Player, RoundAnswer } from "./types";
+import { setup, sendTo } from "xstate";
 import { questionRevealMachine } from "./questionRevealMachine";
+import {
+  getGame,
+  getPlayers,
+  getCurrentQuestion,
+  getRoundAnswers,
+  getCurrentBuzzer,
+  addBuzzAnswer,
+  setAnswerGiven as storeSetAnswerGiven,
+  setEvaluation,
+  addOptionAnswer,
+  givePoints,
+} from "./gameStore";
 
 export const roundMachine = setup({
   types: {
-    context: {} as {
-      question: Question;
-      answers: RoundAnswer[];
-      players: Player[];
-      currentBuzzerPlayerIndex: number;
-    },
-    input: {} as {
-      question: Question;
-      players?: Player[];
-    },
+    context: {} as Record<string, never>,
     events: {} as
       | { type: "wordTimeout" }
-      | { type: "questionTimeout" }
       | { type: "introTimeout" }
       | { type: "categoryTimeout" }
       | { type: "answerSubmit"; answerGiven: string }
-      | { type: "buzzTimeout" }
       | { type: "nextBuzzer" }
       | { type: "skipEvaluation" }
       | { type: "playerBuzz"; playerId: string }
@@ -30,60 +30,40 @@ export const roundMachine = setup({
       | { type: "correctOptionTimeout" }
       | { type: "evaluateCorrect" }
       | { type: "evaluateWrong" }
-      | { type: "finishRound" }
+      | { type: "goToScoring" }
+      | { type: "finishRound" },
   },
   actors: {
     questionReveal: questionRevealMachine,
   },
   actions: {
-    addAnswerOnBuzz: assign({
-      answers: ({ context, event }) => {
-        if (event.type !== "playerBuzz") return context.answers;
-        if (context.answers.some((a) => a.playerId === event.playerId))
-          return context.answers;
-        return [
-          ...context.answers,
-          {
-            playerId: event.playerId,
-            answerGiven: undefined,
-            buzzed: true,
-            status: "unknown" as const,
-          },
-        ];
-      },
-    }),
-    advanceBuzzer: assign({
-      currentBuzzerPlayerIndex: ({ context }) =>
-        context.currentBuzzerPlayerIndex + 1,
-    }),
-    setAnswerGiven: assign({
-      answers: ({ context, event }) => {
-        if (event.type !== "answerSubmit") return context.answers;
-        const idx = context.currentBuzzerPlayerIndex;
-        if (idx < 0 || idx >= context.answers.length) return context.answers;
-        return context.answers.map((a, i) =>
-          i === idx ? { ...a, answerGiven: event.answerGiven } : a
-        );
-      },
-    }),
-    setAnswerCorrect: assign({
-      answers: ({ context }) => {
-        const idx = context.currentBuzzerPlayerIndex;
-        if (idx < 0 || idx >= context.answers.length) return context.answers;
-        return context.answers.map((a, i) =>
-          i === idx ? { ...a, status: "correct" as const } : a
-        );
-      },
-    }),
-    setAnswerWrong: assign({
-      answers: ({ context }) => {
-        const idx = context.currentBuzzerPlayerIndex;
-        if (idx < 0 || idx >= context.answers.length) return context.answers;
-        return context.answers.map((a, i) =>
-          i === idx ? { ...a, status: "wrong" as const } : a
-        );
-      },
-    }),
+    addAnswerOnBuzz: ({ event }) => {
+      if (event.type !== "playerBuzz") return;
+      addBuzzAnswer(event.playerId);
+    },
+    setAnswerGiven: ({ event }) => {
+      if (event.type !== "answerSubmit") return;
+      const buzzer = getCurrentBuzzer(getGame());
+      if (!buzzer) return;
+      storeSetAnswerGiven(buzzer.playerId, event.answerGiven);
+    },
+    setAnswerCorrect: () => {
+      const buzzer = getCurrentBuzzer(getGame());
+      if (!buzzer) return;
+      setEvaluation(buzzer.playerId, "correct");
+    },
+    setAnswerWrong: () => {
+      const buzzer = getCurrentBuzzer(getGame());
+      if (!buzzer) return;
+      setEvaluation(buzzer.playerId, "wrong");
+    },
+    doAddOptionAnswer: ({ event }) => {
+      if (event.type !== "selectOption") return;
+      addOptionAnswer(event.playerId, event.answerGiven);
+    },
+    applyScoring: () => {
+      givePoints();
+    },
     forwardWordTimeout: sendTo("questionReveal", {
       type: "wordTimeout" as const,
     }),
@@ -93,61 +73,32 @@ export const roundMachine = setup({
     forwardPauseQuestioning: sendTo("questionReveal", {
       type: "pauseQuestioning" as const,
     }),
-    addOptionAnswer: assign({
-      answers: ({ context, event }) => {
-        if (event.type !== "selectOption") return context.answers;
-        const correct =
-          context.question.answer === event.answerGiven ? "correct" : "wrong";
-        const entry = {
-          playerId: event.playerId,
-          answerGiven: event.answerGiven,
-          buzzed: false,
-          status: correct as "correct" | "wrong",
-        };
-        const existing = context.answers.findIndex(
-          (a) => a.playerId === event.playerId
-        );
-        if (existing >= 0) {
-          return context.answers.map((a, i) =>
-            i === existing ? { ...a, answerGiven: event.answerGiven, status: entry.status } : a
-          );
-        }
-        return [...context.answers, entry];
-      },
-    }),
   },
   guards: {
-    thereAreMoreBuzzers: ({ context }) => {
-      return (
-        context.currentBuzzerPlayerIndex + 1 < context.answers.length
-      );
+    thereAreMoreBuzzers: () => {
+      const g = getGame();
+      return getCurrentBuzzer(g) !== null;
     },
-    allPlayersSelectedOptions: ({ context: _context }) => {
-      return true;
-    },
-    allPlayersHaveBuzzed: ({ context, event }) => {
+    allPlayersHaveBuzzed: ({ event }) => {
       if (event.type !== "playerBuzz") return false;
-      const alreadyIn = context.answers.some((a) => a.playerId === event.playerId);
-      const countAfter = alreadyIn
-        ? context.answers.length
-        : context.answers.length + 1;
-      return countAfter >= context.players.length;
+      const g = getGame();
+      const players = getPlayers(g);
+      const answers = getRoundAnswers(g);
+      const alreadyIn = answers.some((a) => a.playerId === event.playerId);
+      const countAfter = alreadyIn ? answers.length : answers.length + 1;
+      return countAfter >= players.length;
     },
-    allPlayersInBuzzerList: ({ context }) => {
-      return context.players.every((p) =>
-        context.answers.some((a) => a.playerId === p.id)
-      );
+    allPlayersInBuzzerList: () => {
+      const g = getGame();
+      const players = getPlayers(g);
+      const answers = getRoundAnswers(g);
+      return players.every((p) => answers.some((a) => a.playerId === p.id));
     },
   },
 }).createMachine({
   id: "RoundMachine",
   initial: "IntroScreen",
-  context: ({ input }) => ({
-    question: input.question,
-    answers: [],
-    players: input?.players ?? [],
-    currentBuzzerPlayerIndex: 0,
-  }),
+  context: {},
   states: {
     IntroScreen: {
       on: {
@@ -167,11 +118,11 @@ export const roundMachine = setup({
       invoke: {
         src: "questionReveal",
         id: "questionReveal",
-        input: ({ context }) => ({
-          questionText: context.question.text,
+        input: () => ({
+          questionText: getCurrentQuestion(getGame())?.text ?? "",
         }),
       },
-      initial: "Listening",
+      initial: "Questioning",
       on: {
         wordTimeout: {
           actions: "forwardWordTimeout",
@@ -181,27 +132,12 @@ export const roundMachine = setup({
         },
       },
       states: {
-        Listening: {
+        Questioning: {
           on: {
-            playerBuzz: [
-              {
-                target: "BuzzWindow",
-                actions: ["addAnswerOnBuzz", "forwardPauseQuestioning"],
-              },
-            ],
-          },
-        },
-        BuzzWindow: {
-          on: {
-            buzzTimeout: {
+            playerBuzz: {
               target: "GivingAnswer",
+              actions: ["addAnswerOnBuzz", "forwardPauseQuestioning"],
             },
-            playerBuzz: [
-              {
-                target: "BuzzWindow",
-                actions: "addAnswerOnBuzz",
-              },
-            ],
           },
         },
         GivingAnswer: {
@@ -209,6 +145,10 @@ export const roundMachine = setup({
             answerSubmit: {
               target: "AnswerEvaluation",
               actions: "setAnswerGiven",
+            },
+            playerBuzz: {
+              target: "GivingAnswer",
+              actions: "addAnswerOnBuzz",
             },
           },
         },
@@ -226,24 +166,27 @@ export const roundMachine = setup({
               {
                 target: "GivingAnswer",
                 guard: "thereAreMoreBuzzers",
-                actions: "advanceBuzzer",
               },
               {
                 target: "#RoundMachine.AnswerReveal",
                 guard: "allPlayersInBuzzerList",
-                actions: "advanceBuzzer",
               },
               {
-                target: "Listening",
-                actions: ["advanceBuzzer", "forwardRunQuestioning"],
+                target: "Questioning",
+                actions: "forwardRunQuestioning",
               },
             ],
+            playerBuzz: {
+              target: "AnswerEvaluation",
+              actions: "addAnswerOnBuzz",
+            },
           },
         },
         AnswerCorrect: {
           on: {
-            finishRound: {
-              target: "#RoundMachine.FinishedRound",
+            goToScoring: {
+              target: "#RoundMachine.Scoring",
+              actions: "applyScoring",
             },
           },
         },
@@ -253,18 +196,20 @@ export const roundMachine = setup({
               {
                 target: "GivingAnswer",
                 guard: "thereAreMoreBuzzers",
-                actions: "advanceBuzzer",
               },
               {
                 target: "#RoundMachine.AnswerReveal",
                 guard: "allPlayersInBuzzerList",
-                actions: "advanceBuzzer",
               },
               {
-                target: "Listening",
-                actions: ["advanceBuzzer", "forwardRunQuestioning"],
+                target: "Questioning",
+                actions: "forwardRunQuestioning",
               },
             ],
+            playerBuzz: {
+              target: "AnswerWrong",
+              actions: "addAnswerOnBuzz",
+            },
           },
         },
       },
@@ -273,7 +218,7 @@ export const roundMachine = setup({
       on: {
         selectOption: {
           target: "OptionsReveal",
-          actions: "addOptionAnswer",
+          actions: "doAddOptionAnswer",
         },
         optionsTimeout: {
           target: "SelectedOptionsReveal",
@@ -287,10 +232,25 @@ export const roundMachine = setup({
         },
       },
     },
-    AnswerReveal: {},
+    AnswerReveal: {
+      on: {
+        goToScoring: {
+          target: "Scoring",
+          actions: "applyScoring",
+        },
+      },
+    },
     CorrectOptionReveal: {
       on: {
         correctOptionTimeout: {
+          target: "Scoring",
+          actions: "applyScoring",
+        },
+      },
+    },
+    Scoring: {
+      on: {
+        finishRound: {
           target: "FinishedRound",
         },
       },

@@ -40,6 +40,45 @@
   letter-spacing: 0.1em;
 }
 
+/* ── Scoreboard ─────────────────────────────────── */
+.scoreboard {
+  margin-bottom: 2rem;
+}
+
+.scoreboard-list {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.scoreboard-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #161616;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  padding: 0.5rem 0.85rem;
+}
+
+.scoreboard-rank {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #555;
+  min-width: 1rem;
+  text-align: center;
+}
+
+.scoreboard-entry:first-child .scoreboard-rank {
+  color: #f59e0b;
+}
+
+.scoreboard-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e0e0e0;
+}
+
 /* ── Sections ────────────────────────────────────── */
 section {
   margin-bottom: 2rem;
@@ -109,6 +148,29 @@ section h2 {
   font-size: 0.95rem;
   color: #ccc;
   font-weight: 500;
+}
+
+.player-points {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.admin-badge {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #f59e0b;
+  background: #2a2008;
+  border: 1px solid #4a3510;
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+  margin-left: 0.25rem;
+}
+
+.answer-item-points {
+  font-size: 0.75rem;
+  color: #60a5fa;
+  margin-left: auto;
 }
 
 /* ── Answers list ───────────────────────────────── */

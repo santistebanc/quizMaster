@@ -1,30 +1,46 @@
+// ── Core Types ──────────────────────────────────────
+
+export interface Game {
+  roomId: string;
+  users: User[];
+  rounds: Round[];
+  currentRound: number | null;
+  config: Config;
+}
+
+export interface Config {
+  correctBuzzPoints: number;
+  wrongBuzzPoints: number;
+  correctOptionPoints: number;
+  wrongOptionPoints: number;
+}
+
+export interface User {
+  id: string;
+  type: "screen" | "player";
+  isAdmin: boolean;
+  name: string;
+}
+
+export interface Round {
+  question: Question;
+  answers: Answer[];
+}
+
 export interface Question {
   id: string;
+  category: string;
   text: string;
   answer: string;
   options: string[];
   date_created: string;
-  category: string;
-}
-
-export interface Player {
-  id: string;
-  points: number;
-  name: string;
 }
 
 export interface Answer {
   questionId: string;
   playerId: string;
-  answerGiven: string;
-  status: "correct" | "wrong";
-  date_created: string;
-}
-
-/** Per-player answer slot during a round (buzzed, unknown, correct, wrong). */
-export interface RoundAnswer {
-  playerId: string;
   answerGiven: string | undefined;
+  evaluation: undefined | "correct" | "wrong";
+  pointsGiven: number;
   buzzed: boolean;
-  status: "unknown" | "correct" | "wrong";
 }

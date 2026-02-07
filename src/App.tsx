@@ -3,49 +3,25 @@ import { useMachine, useSelector } from "@xstate/react";
 import type { ActorRefFrom } from "xstate";
 import { questionRevealMachine } from "./questionRevealMachine";
 import { roundMachine } from "./roundMachine";
-import type { Question, Player } from "./types";
+import { gameMachine } from "./gameMachine";
+import {
+  useGameStore,
+  getPlayers,
+  getCurrentQuestion,
+  getRoundAnswers,
+  getBuzzerPlayers,
+  getCurrentBuzzer,
+  getPlayerPoints,
+  getSelectedOptions,
+} from "./gameStore";
+import type { User, Answer } from "./types";
 import "./App.css";
-
-const sampleQuestions: Question[] = [
-  {
-    id: "q1",
-    text: "What is the capital of France?",
-    answer: "Paris",
-    options: ["London", "Paris", "Berlin", "Madrid"],
-    date_created: "2026-01-01",
-    category: "Geography",
-  },
-  {
-    id: "q2",
-    text: "Which planet is known as the Red Planet?",
-    answer: "Mars",
-    options: ["Venus", "Mars", "Jupiter", "Saturn"],
-    date_created: "2026-01-02",
-    category: "Science",
-  },
-  {
-    id: "q3",
-    text: "Who painted the Mona Lisa?",
-    answer: "Leonardo da Vinci",
-    options: ["Michelangelo", "Leonardo da Vinci", "Raphael", "Donatello"],
-    date_created: "2026-01-03",
-    category: "Art",
-  },
-];
-
-const samplePlayers: Player[] = [
-  { id: "p1", points: 0, name: "Alice" },
-  { id: "p2", points: 0, name: "Bob" },
-  { id: "p3", points: 0, name: "Charlie" },
-];
 
 const ALL_EVENTS = [
   "wordTimeout",
-  "questionTimeout",
   "introTimeout",
   "categoryTimeout",
   "answerSubmit",
-  "buzzTimeout",
   "nextBuzzer",
   "skipEvaluation",
   "evaluateCorrect",
@@ -54,6 +30,7 @@ const ALL_EVENTS = [
   "optionsTimeout",
   "selectedOptionsTimeout",
   "correctOptionTimeout",
+  "goToScoring",
   "finishRound",
 ] as const;
 
@@ -83,7 +60,7 @@ function WordRevealDisplay({
   );
   return (
     <>
-      {words.map((word, i) => (
+      {words.map((word: string, i: number) => (
         <span
           key={i}
           className={`word ${i <= currentWordIndex ? "revealed" : "hidden"}`}
@@ -128,77 +105,86 @@ function useRevealActorCan(actorRef: RevealActorRef | undefined) {
 
 const FORWARDED_EVENTS = new Set(["wordTimeout"]);
 
-function App() {
-  const [snapshot, send] = useMachine(roundMachine, {
-    input: {
-      question: sampleQuestions[0],
-      players: samplePlayers,
-    },
-  });
+type RoundActorRef = ActorRefFrom<typeof roundMachine>;
+
+/** Small component to show a player's total points reactively */
+function PlayerPoints({ playerId }: { playerId: string }) {
+  const points = useGameStore((g) => getPlayerPoints(g, playerId));
+  return <span className="player-points"> ({points}pts)</span>;
+}
+
+/** All round-level UI — receives the round actor ref from the game machine */
+function RoundView({ roundRef }: { roundRef: RoundActorRef }) {
+  const snapshot = useSelector(roundRef, (s) => s);
+  const send = roundRef.send;
+
+  // Read from the global store
+  const players = useGameStore(getPlayers);
+  const question = useGameStore(getCurrentQuestion);
+  const answers = useGameStore(getRoundAnswers);
+  const buzzerPlayers = useGameStore(getBuzzerPlayers);
+  const currentBuzzer = useGameStore(getCurrentBuzzer);
+  const selectedOptions = useGameStore(getSelectedOptions);
 
   const currentState = formatStateValue(snapshot.value);
-  const {
-    question,
-    players,
-    answers,
-    currentBuzzerPlayerIndex,
-  } = snapshot.context;
 
   const questionRevealRef = snapshot.children
     .questionReveal as RevealActorRef | undefined;
+
+  const PRE_REVEAL_STATES = new Set(["IntroScreen", "CategoryReveal"]);
+  const topState =
+    typeof snapshot.value === "string"
+      ? snapshot.value
+      : Object.keys(snapshot.value)[0];
+  const revealFinished =
+    !questionRevealRef && !PRE_REVEAL_STATES.has(topState);
 
   const childCan = useRevealActorCan(questionRevealRef);
 
   const canSend = (eventType: string) => {
     const parentCan = snapshot.can({ type: eventType } as never);
     if (!parentCan) return false;
-    // For forwarded events, also check the child actor can handle them
     if (FORWARDED_EVENTS.has(eventType)) {
       return childCan.has(eventType);
     }
     return true;
   };
 
-  const questionWords = question.text.split(/\s+/) ?? [];
+  const questionWords = question?.text.split(/\s+/) ?? [];
   const [answerInput, setAnswerInput] = useState("");
   const [optionPlayerId, setOptionPlayerId] = useState("");
   const [optionAnswer, setOptionAnswer] = useState("");
 
   const playersUnanswered = players.filter(
-    (p: Player) => !answers.some((a) => a.playerId === p.id)
+    (p: User) => !answers.some((a: Answer) => a.playerId === p.id)
   );
 
   useEffect(() => {
     if (!canSend("selectOption")) return;
     if (
       !optionPlayerId ||
-      !playersUnanswered.some((p: Player) => p.id === optionPlayerId)
+      !playersUnanswered.some((p: User) => p.id === optionPlayerId)
     ) {
       setOptionPlayerId(playersUnanswered[0]?.id ?? "");
     }
     if (
       !optionAnswer ||
-      !question.options.includes(optionAnswer)
+      !question?.options.includes(optionAnswer)
     ) {
-      setOptionAnswer(question.options[0] ?? "");
+      setOptionAnswer(question?.options[0] ?? "");
     }
   }, [
     canSend("selectOption"),
     optionPlayerId,
     optionAnswer,
     playersUnanswered,
-    question.options,
+    question?.options,
   ]);
 
   return (
-    <div className="app">
-      <header className="header">
-        <h1>SnapQuiz</h1>
-        <span className="subtitle">Multiplayer Quiz Machine</span>
-      </header>
-
+    <>
       <section className="state-panel">
-        <h2>Current State</h2>
+        <h2>Round State</h2>
         <div className="state-badge">{currentState}</div>
         {questionRevealRef && (
           <div className="state-badge reveal-badge">
@@ -208,36 +194,39 @@ function App() {
       </section>
 
       <section className="context-panel">
-        <h2>Context</h2>
-        <div className="context-grid">
-          <div className="context-card">
-            <span className="context-label">Players</span>
-            <span className="context-value">
-              {players.map((p: Player) => p.name).join(", ")}
-            </span>
-          </div>
-        </div>
         {answers.length > 0 && (
           <div className="answers-list">
-            <h3 className="answers-list-heading">Answers</h3>
+            <h3 className="answers-list-heading">Round Answers</h3>
             <ul className="answers-list-ul">
-              {answers.map((a, i: number) => {
-                const name = players.find((p: Player) => p.id === a.playerId)?.name ?? a.playerId;
-                const isAnswering = currentBuzzerPlayerIndex === i;
+              {answers.map((a: Answer) => {
+                const name =
+                  players.find((p: User) => p.id === a.playerId)?.name ??
+                  a.playerId;
+                const isCurrent = currentBuzzer?.playerId === a.playerId;
                 return (
                   <li
                     key={a.playerId}
-                    className={`answer-item ${isAnswering ? "answer-item-current" : ""}`}
+                    className={`answer-item ${isCurrent ? "answer-item-current" : ""}`}
                   >
                     <div className="answer-item-row">
                       <span className="answer-item-name">{name}</span>
-                      <span className={`answer-item-status answer-item-status--${a.status}`}>
-                        {a.status}
+                      <span
+                        className={`answer-item-status answer-item-status--${a.evaluation ?? "unknown"}`}
+                      >
+                        {a.evaluation ?? "unknown"}
                       </span>
+                      {a.pointsGiven !== 0 && (
+                        <span className="answer-item-points">
+                          {a.pointsGiven > 0 ? "+" : ""}
+                          {a.pointsGiven}pts
+                        </span>
+                      )}
                     </div>
                     <div className="answer-item-row">
                       <span className="answer-item-label">Buzzed:</span>
-                      <span className="answer-item-value">{a.buzzed ? "yes" : "no"}</span>
+                      <span className="answer-item-value">
+                        {a.buzzed ? "yes" : "no"}
+                      </span>
                     </div>
                     <div className="answer-item-row">
                       <span className="answer-item-label">Answer given:</span>
@@ -253,40 +242,94 @@ function App() {
             </ul>
           </div>
         )}
+        {buzzerPlayers.length > 0 && (
+          <div className="answers-list">
+            <h3 className="answers-list-heading">Buzzer Order</h3>
+            <span className="context-value">
+              {buzzerPlayers.map((a: Answer, i: number) => {
+                const name =
+                  players.find((p: User) => p.id === a.playerId)?.name ??
+                  a.playerId;
+                return (
+                  <span key={a.playerId}>
+                    {i > 0 && ", "}
+                    <span
+                      className={
+                        currentBuzzer?.playerId === a.playerId
+                          ? "answering-highlight"
+                          : ""
+                      }
+                    >
+                      {name}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        )}
+        {selectedOptions.length > 0 && (
+          <div className="answers-list">
+            <h3 className="answers-list-heading">Selected Options</h3>
+            <span className="context-value">
+              {selectedOptions.map((a: Answer, i: number) => {
+                const name =
+                  players.find((p: User) => p.id === a.playerId)?.name ??
+                  a.playerId;
+                return (
+                  <span key={a.playerId}>
+                    {i > 0 && ", "}
+                    {name}: {a.answerGiven} ({a.evaluation})
+                  </span>
+                );
+              })}
+            </span>
+          </div>
+        )}
       </section>
 
-      <section className="question-panel">
-        <h2>Current Question</h2>
-        <div className="question-card">
-          <span className="question-category">{question.category}</span>
-          <p className="question-text">
-            {questionRevealRef ? (
-              <WordRevealDisplay
-                actorRef={questionRevealRef}
-                words={questionWords}
-              />
-            ) : (
-              questionWords.map((word: string, i: number) => (
-                <span key={i} className="word revealed">
-                  {word}{" "}
+      {question && (
+        <section className="question-panel">
+          <h2>Current Question</h2>
+          <div className="question-card">
+            <span className="question-category">{question.category}</span>
+            <p className="question-text">
+              {questionRevealRef ? (
+                <WordRevealDisplay
+                  actorRef={questionRevealRef}
+                  words={questionWords}
+                />
+              ) : (
+                questionWords.map((word: string, i: number) => (
+                  <span
+                    key={i}
+                    className={`word ${revealFinished ? "revealed" : "hidden"}`}
+                  >
+                    {word}{" "}
+                  </span>
+                ))
+              )}
+            </p>
+            <div className="question-options">
+              {question.options.map((opt: string) => (
+                <span key={opt} className="option-chip">
+                  {opt}
                 </span>
-              ))
-            )}
-          </p>
-          <div className="question-options">
-            {question.options.map((opt: string) => (
-              <span key={opt} className="option-chip">
-                {opt}
-              </span>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="events-panel">
         <h2>Events</h2>
         <div className="events-grid">
-          {ALL_EVENTS.filter((e) => e !== "answerSubmit" && e !== "selectOption" && canSend(e)).map((eventType) => (
+          {ALL_EVENTS.filter(
+            (e) =>
+              e !== "answerSubmit" &&
+              e !== "selectOption" &&
+              canSend(e)
+          ).map((eventType) => (
             <button
               key={eventType}
               className="event-btn enabled"
@@ -324,19 +367,23 @@ function App() {
         {canSend("selectOption") && (
           <div className="answer-submit-row">
             {playersUnanswered.length === 0 ? (
-              <span className="all-answered-msg">All players have answered</span>
+              <span className="all-answered-msg">
+                All players have answered
+              </span>
             ) : (
               <>
                 <select
                   value={
-                    playersUnanswered.some((p: Player) => p.id === optionPlayerId)
+                    playersUnanswered.some(
+                      (p: User) => p.id === optionPlayerId
+                    )
                       ? optionPlayerId
                       : playersUnanswered[0]?.id ?? ""
                   }
                   onChange={(e) => setOptionPlayerId(e.target.value)}
                   className="option-player-select"
                 >
-                  {playersUnanswered.map((p: Player) => (
+                  {playersUnanswered.map((p: User) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
@@ -344,14 +391,14 @@ function App() {
                 </select>
                 <select
                   value={
-                    question.options.includes(optionAnswer)
+                    question?.options.includes(optionAnswer)
                       ? optionAnswer
-                      : question.options[0] ?? ""
+                      : question?.options[0] ?? ""
                   }
                   onChange={(e) => setOptionAnswer(e.target.value)}
                   className="option-answer-input"
                 >
-                  {question.options.map((opt: string) => (
+                  {question?.options.map((opt: string) => (
                     <option key={opt} value={opt}>
                       {opt}
                     </option>
@@ -363,7 +410,7 @@ function App() {
                     const playerId =
                       optionPlayerId || (playersUnanswered[0]?.id ?? "");
                     const answerGiven =
-                      optionAnswer || (question.options[0] ?? "");
+                      optionAnswer || (question?.options[0] ?? "");
                     if (playerId && answerGiven) {
                       send({
                         type: "selectOption",
@@ -385,8 +432,11 @@ function App() {
         <div className="events-grid">
           {canSend("playerBuzz") &&
             players
-              .filter((p: Player) => !answers.some((a) => a.playerId === p.id))
-              .map((player: Player) => (
+              .filter(
+                (p: User) =>
+                  !answers.some((a: Answer) => a.playerId === p.id)
+              )
+              .map((player: User) => (
                 <button
                   key={player.id}
                   className="event-btn buzz"
@@ -399,6 +449,118 @@ function App() {
               ))}
         </div>
       </section>
+    </>
+  );
+}
+
+function Scoreboard() {
+  const players = useGameStore(getPlayers);
+  const game = useGameStore((g) => g);
+  const sorted = [...players].sort(
+    (a, b) => getPlayerPoints(game, b.id) - getPlayerPoints(game, a.id)
+  );
+  return (
+    <section className="scoreboard">
+      <h2>Scoreboard</h2>
+      <div className="scoreboard-list">
+        {sorted.map((p: User, i: number) => (
+          <div key={p.id} className="scoreboard-entry">
+            <span className="scoreboard-rank">{i + 1}</span>
+            <span className="scoreboard-name">{p.name}</span>
+            {p.isAdmin && <span className="admin-badge">admin</span>}
+            <PlayerPoints playerId={p.id} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function App() {
+  const [gameSnapshot, gameSend] = useMachine(gameMachine);
+  const gameState = gameSnapshot.value;
+  const currentRound = useGameStore((g) => g.currentRound);
+  const totalRounds = useGameStore((g) => g.rounds.length);
+
+  const roundRef = gameSnapshot.children.round as RoundActorRef | undefined;
+
+  return (
+    <div className="app">
+      <header className="header">
+        <h1>SnapQuiz</h1>
+        <span className="subtitle">Multiplayer Quiz Machine</span>
+      </header>
+
+      <Scoreboard />
+
+      <section className="state-panel">
+        <h2>Game State</h2>
+        <div className="state-badge">{String(gameState)}</div>
+        {currentRound != null && (
+          <div className="state-badge reveal-badge">
+            Round {currentRound + 1} / {totalRounds}
+          </div>
+        )}
+      </section>
+
+      {gameState === "Lobby" && (
+        <section className="events-panel">
+          <h2>Lobby</h2>
+          <button
+            className="event-btn enabled"
+            onClick={() => gameSend({ type: "startGame" })}
+          >
+            startGame
+          </button>
+        </section>
+      )}
+
+      {roundRef && <RoundView roundRef={roundRef} />}
+
+      {gameState === "RoundComplete" && (
+        <section className="events-panel">
+          <h2>Round Complete</h2>
+          <div className="events-grid">
+            <button
+              className="event-btn enabled"
+              onClick={() => gameSend({ type: "nextRound" })}
+            >
+              nextRound
+            </button>
+            <button
+              className="event-btn enabled"
+              onClick={() => gameSend({ type: "resetGame" })}
+            >
+              resetGame
+            </button>
+          </div>
+        </section>
+      )}
+
+      {gameState === "PlayingRound" && (
+        <section className="events-panel">
+          <div className="events-grid">
+            <button
+              className="event-btn enabled"
+              onClick={() => gameSend({ type: "resetGame" })}
+            >
+              resetGame
+            </button>
+          </div>
+        </section>
+      )}
+
+      {gameState === "GameOver" && (
+        <section className="events-panel">
+          <h2>Game Over</h2>
+          <button
+            className="event-btn enabled"
+            onClick={() => gameSend({ type: "resetGame" })}
+          >
+            resetGame
+          </button>
+        </section>
+      )}
     </div>
   );
 }
