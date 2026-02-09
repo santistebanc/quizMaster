@@ -1,14 +1,9 @@
 import { useCurrentGame } from "../../../hooks/useCurrentGame";
+import { ResultDisplay } from "../ResultDisplay";
 
 export function AnswerCorrectView() {
-  const data = useCurrentGame();
-  if (!data) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame) return null;
 
-  return (
-    <div className="result-display">
-      <div className="result-icon result-correct">&#10003;</div>
-      <p className="result-label">Correct!</p>
-      <p className="result-answer">{data.question?.answer}</p>
-    </div>
-  );
+  return <ResultDisplay type="correct" answer={currentGame.question?.answer} />;
 }

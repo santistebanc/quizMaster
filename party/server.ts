@@ -1,11 +1,28 @@
 import type * as Party from "partykit/server";
-import { processEvent } from "../src/shared/processEvent";
-import { initialGame } from "../src/shared/mockData";
-import type { Game, User } from "../src/shared/types";
-import type { ClientMessage, ServerMessage } from "../src/shared/protocol";
+import { processEvent, getStateTimeout, initialGame } from "../src/shared";
+import type { Game, User } from "../src/shared";
+import { toUserKind, isAdminType, isConnectionUserType } from "../src/shared";
+import { isClientMessage, serverMsg, sendableMsg } from "../src/shared";
+
+// ── Connection State Helper ─────────────────────────
+
+interface ConnectionState {
+  userId?: string;
+}
+
+function getConnectionState(state: unknown): ConnectionState | null {
+  if (state === null) return null;
+  if (typeof state !== "object") return null;
+  const o = state as Record<string, unknown>;
+  if (!("userId" in o)) return {};
+  return typeof o.userId === "string" ? { userId: o.userId } : {};
+}
+
+// ── Server Implementation ───────────────────────────
 
 export default class QuizServer implements Party.Server {
   game: Game;
+  private stateTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(readonly room: Party.Room) {
     this.game = structuredClone(initialGame);
@@ -15,75 +32,60 @@ export default class QuizServer implements Party.Server {
   onConnect(connection: Party.Connection, ctx: Party.ConnectionContext) {
     const url = new URL(ctx.request.url);
     const name = url.searchParams.get("name") || "Anonymous";
-    const userType = url.searchParams.get("userType") as
-      | "screen"
-      | "player"
-      | "admin"
-      | null;
+    const userTypeRaw = url.searchParams.get("userType");
     const deviceId = url.searchParams.get("deviceId");
 
-    if (!userType || !["screen", "player", "admin"].includes(userType)) {
-      connection.send(
-        JSON.stringify({
-          type: "error",
-          message: "Invalid userType. Must be screen, player, or admin.",
-        } satisfies ServerMessage)
-      );
+    if (!userTypeRaw || !isConnectionUserType(userTypeRaw)) {
+      connection.send(sendableMsg(serverMsg.error("Invalid userType. Must be screen, player, or admin.")));
       return;
     }
 
+    const userType = userTypeRaw;
     const userId = deviceId || connection.id;
+    const storedType = toUserKind(userType);
+    const isAdmin = isAdminType(userType);
 
     const existingUser = this.game.users.find((u) => u.id === userId);
     if (existingUser) {
       existingUser.name = name;
-      existingUser.type = userType === "admin" ? "player" : userType;
-      existingUser.isAdmin = userType === "admin";
+      existingUser.type = storedType;
+      existingUser.isAdmin = isAdmin;
     } else {
       const user: User = {
         id: userId,
-        type: userType === "admin" ? "player" : userType,
-        isAdmin: userType === "admin",
+        type: storedType,
+        isAdmin,
         name,
       };
       this.game.users = [...this.game.users, user];
     }
 
     connection.setState({ userId, userType });
-
-    connection.send(
-      JSON.stringify({
-        type: "welcome",
-        userId,
-      } satisfies ServerMessage)
-    );
-
-    this.broadcastState();
+    connection.send(sendableMsg(serverMsg.welcome(userId)));
+    this.afterStateChange();
   }
 
   onMessage(message: string) {
-    let parsed: ClientMessage;
+    let parsed: unknown;
     try {
-      parsed = JSON.parse(message as string) as ClientMessage;
+      parsed = JSON.parse(message);
     } catch {
       return;
     }
+    if (!isClientMessage(parsed) || !parsed.event) return;
 
-    if (parsed.type !== "event") return;
-
+    this.clearStateTimer();
     processEvent(this.game, parsed.event);
-    this.broadcastState();
+    this.afterStateChange();
   }
 
   onClose(connection: Party.Connection) {
-    const state = connection.state as { userId?: string } | null;
+    const state = getConnectionState(connection.state);
     const userId = state?.userId;
     if (!userId) return;
 
     const hasOtherConnection = [...this.room.getConnections()].some(
-      (c) =>
-        c.id !== connection.id &&
-        (c.state as { userId?: string } | null)?.userId === userId
+      (c) => c.id !== connection.id && getConnectionState(c.state)?.userId === userId
     );
 
     if (!hasOtherConnection) {
@@ -93,10 +95,29 @@ export default class QuizServer implements Party.Server {
   }
 
   broadcastState() {
-    const msg: ServerMessage = {
-      type: "sync",
-      game: this.game,
-    };
-    this.room.broadcast(JSON.stringify(msg));
+    this.room.broadcast(sendableMsg(serverMsg.sync(this.game)));
+  }
+
+  private clearStateTimer() {
+    if (this.stateTimer !== null) {
+      clearTimeout(this.stateTimer);
+      this.stateTimer = null;
+    }
+  }
+
+  private scheduleStateTimer() {
+    this.clearStateTimer();
+    const next = getStateTimeout(this.game);
+    if (!next) return;
+    this.stateTimer = setTimeout(() => {
+      this.stateTimer = null;
+      processEvent(this.game, next.event);
+      this.afterStateChange();
+    }, next.ms);
+  }
+
+  private afterStateChange() {
+    this.broadcastState();
+    this.scheduleStateTimer();
   }
 }

@@ -1,5 +1,5 @@
 import { useGame } from "../../GameContext";
-import type { User } from "../../shared/types";
+import type { User } from "../../shared";
 import "./Lobby.css";
 
 export function Lobby() {
@@ -15,7 +15,6 @@ export function Lobby() {
       <p className="lobby-room">Room: {game.roomId}</p>
 
       <div className="lobby-users">
-        <h3 className="lobby-section-title">Players ({players.length})</h3>
         {players.length === 0 && (
           <p className="lobby-empty">Waiting for players...</p>
         )}
@@ -30,9 +29,6 @@ export function Lobby() {
 
         {screens.length > 0 && (
           <>
-            <h3 className="lobby-section-title">
-              Screens ({screens.length})
-            </h3>
             <ul className="lobby-list">
               {screens.map((u: User) => (
                 <li key={u.id} className="lobby-user">
@@ -48,7 +44,7 @@ export function Lobby() {
       {isPrivileged && (
         <button
           className="btn btn-primary btn-lg"
-          onClick={() => sendEvent({ type: "startGame" })}
+          onClick={() => sendEvent({ type: "$startGame" })}
           disabled={players.length === 0}
         >
           Start Game

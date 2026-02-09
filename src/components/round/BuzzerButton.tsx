@@ -1,5 +1,5 @@
 import { useGame } from "../../GameContext";
-import { getRoundAnswers } from "../../shared/gameLogic";
+import { getRoundAnswers } from "../../shared";
 
 export function BuzzerButton() {
   const { isPlayer, userId, game, sendEvent } = useGame();

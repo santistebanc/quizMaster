@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../GameContext";
-import { getCurrentBuzzer } from "../../shared/gameLogic";
+import { getCurrentBuzzer } from "../../shared";
 
 export function AnswerInput() {
   const { userId, game, sendEvent } = useGame();
@@ -12,13 +12,12 @@ export function AnswerInput() {
 
   const handleSubmit = () => {
     if (!text.trim()) return;
-    sendEvent({ type: "answerSubmit", answerGiven: text.trim() });
+    sendEvent({ type: "answerSubmit", playerId: userId, answerGiven: text.trim() });
     setText("");
   };
 
   return (
     <div className="answer-input-container">
-      <p className="answer-input-label">Your turn! Type your answer:</p>
       <div className="answer-input-row">
         <input
           className="answer-input"

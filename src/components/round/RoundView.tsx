@@ -1,59 +1,78 @@
 import type { ComponentType } from "react";
 import { useCurrentGame } from "../../hooks/useCurrentGame";
 import "./Round.css";
-import type { RoundState } from "../../shared/states";
-import { ROUND_STATE } from "../../shared/states";
+import type { State } from "../../shared";
+import { STATE } from "../../shared";
 import { QuestionCard } from "./QuestionCard";
-import { IntroScreen } from "./IntroScreen";
-import { CategoryReveal } from "./CategoryReveal";
+import { CategoryRevealView } from "./CategoryRevealView";
 import { QuestioningView } from "./question-phase/QuestioningView";
 import { GivingAnswerView } from "./question-phase/GivingAnswerView";
 import { AnswerEvaluationView } from "./question-phase/AnswerEvaluationView";
 import { AnswerCorrectView } from "./question-phase/AnswerCorrectView";
 import { AnswerWrongView } from "./question-phase/AnswerWrongView";
+import { QuestioningCompleteView } from "./QuestioningCompleteView";
 import { OptionsRevealView } from "./OptionsRevealView";
-import { SelectedOptionsRevealView } from "./SelectedOptionsRevealView";
 import { CorrectOptionRevealView } from "./CorrectOptionRevealView";
 import { AnswerRevealView } from "./AnswerRevealView";
-import { ScoringView } from "./ScoringView";
-import { FinishedRoundView } from "./FinishedRoundView";
+
+// States after options first appear: keep options on screen for all of these.
+const OPTIONS_VISIBLE_STATES: State[] = [
+  STATE.OptionsReveal,
+  STATE.CorrectOptionReveal,
+  STATE.Scoring,
+];
 
 // One state → one component. Adding a new state is a single line.
-const ROUND_COMPONENTS: Partial<Record<RoundState, ComponentType>> = {
-  [ROUND_STATE.IntroScreen]: IntroScreen,
-  [ROUND_STATE.CategoryReveal]: CategoryReveal,
-  [ROUND_STATE.Questioning]: QuestioningView,
-  [ROUND_STATE.GivingAnswer]: GivingAnswerView,
-  [ROUND_STATE.AnswerEvaluation]: AnswerEvaluationView,
-  [ROUND_STATE.AnswerCorrect]: AnswerCorrectView,
-  [ROUND_STATE.AnswerWrong]: AnswerWrongView,
-  [ROUND_STATE.OptionsReveal]: OptionsRevealView,
-  [ROUND_STATE.SelectedOptionsReveal]: SelectedOptionsRevealView,
-  [ROUND_STATE.CorrectOptionReveal]: CorrectOptionRevealView,
-  [ROUND_STATE.AnswerReveal]: AnswerRevealView,
-  [ROUND_STATE.Scoring]: ScoringView,
-  [ROUND_STATE.FinishedRound]: FinishedRoundView,
+// OptionsReveal & CorrectOptionReveal are rendered via PersistentOptions below.
+// Scoring state: no dedicated view — round board already shows results.
+const STATE_COMPONENTS: Partial<Record<State, ComponentType>> = {
+  [STATE.CategoryReveal]: CategoryRevealView,
+  [STATE.Questioning]: QuestioningView,
+  [STATE.GivingAnswer]: GivingAnswerView,
+  [STATE.AnswerEvaluation]: AnswerEvaluationView,
+  [STATE.AnswerCorrect]: AnswerCorrectView,
+  [STATE.AnswerWrong]: AnswerWrongView,
+  [STATE.QuestioningComplete]: QuestioningCompleteView,
+  [STATE.AnswerReveal]: AnswerRevealView,
 };
 
-export function RoundView() {
-  const data = useCurrentGame();
-  if (!data?.roundState) return null;
+/** Options stay on screen from OptionsReveal through CorrectOptionReveal and Scoring. */
+function PersistentOptions() {
+  const currentGame = useCurrentGame();
+  if (!currentGame?.inRound) return null;
+  const { state } = currentGame;
+  if (state === STATE.OptionsReveal) return <OptionsRevealView />;
+  if (state === STATE.CorrectOptionReveal || state === STATE.Scoring)
+    return <CorrectOptionRevealView />;
+  return null;
+}
 
-  const { roundState, questionVisible } = data;
-  const StateComponent = ROUND_COMPONENTS[roundState] ?? null;
+export function RoundView() {
+  const currentGame = useCurrentGame();
+  if (!currentGame?.inRound) return null;
+
+  const { state, questionVisible, optionsRevealedThisRound } = currentGame;
+  const optionsVisible =
+    optionsRevealedThisRound && OPTIONS_VISIBLE_STATES.includes(state);
+  const StateComponent = STATE_COMPONENTS[state] ?? null;
 
   return (
     <>
       {questionVisible && <QuestionCard />}
-      {StateComponent ? (
+      {optionsVisible && (
+        <div className="round-screen question-screen options-persistent">
+          <PersistentOptions />
+        </div>
+      )}
+      {!optionsVisible && StateComponent ? (
         <div className="round-screen question-screen">
           <StateComponent />
         </div>
-      ) : (
-        <div className="round-screen">
-          <p className="round-subtext">State: {roundState}</p>
+      ) : !optionsVisible && state === STATE.Scoring && !optionsRevealedThisRound ? (
+        <div className="round-screen question-screen">
+          <AnswerRevealView />
         </div>
-      )}
+      ) : null}
     </>
   );
 }

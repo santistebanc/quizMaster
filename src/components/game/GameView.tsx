@@ -1,5 +1,5 @@
 import { useGame } from "../../GameContext";
-import { GAME_STATE } from "../../shared/states";
+import { STATE, isInRound } from "../../shared";
 import "./GameView.css";
 import { Lobby } from "../lobby/Lobby";
 import { RoundView } from "../round/RoundView";
@@ -11,12 +11,12 @@ export function GameView() {
   const { sendEvent, isPrivileged, game } = useGame();
   if (!game) return null;
 
-  const { gameState } = game;
+  const { state } = game;
+  const inRound = isInRound(game);
 
   return (
     <div className="game-view">
       <header className="game-header">
-        <h1 className="game-title">SnapQuiz</h1>
         {game.currentRound != null && (
           <span className="game-round-badge">
             Round {game.currentRound + 1} / {game.rounds.length}
@@ -24,41 +24,18 @@ export function GameView() {
         )}
       </header>
 
-      {gameState === GAME_STATE.Lobby && <Lobby />}
+      {state === STATE.Lobby && <Lobby />}
 
-      {gameState === GAME_STATE.PlayingRound && <RoundView />}
+      {inRound && <RoundView />}
 
-      {gameState === GAME_STATE.RoundComplete && (
-        <div className="round-screen">
-          <h2 className="round-big-text">Round Complete!</h2>
-          <Scoreboard />
-          {isPrivileged && (
-            <div className="round-complete-actions">
-              <button
-                className="btn btn-primary btn-lg"
-                onClick={() => sendEvent({ type: "nextRound" })}
-              >
-                Next Round
-              </button>
-              <button
-                className="btn btn-secondary"
-                onClick={() => sendEvent({ type: "resetGame" })}
-              >
-                Reset Game
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {gameState === GAME_STATE.GameOver && (
+      {state === STATE.GameOver && (
         <div className="round-screen">
           <h2 className="round-big-text">Game Over!</h2>
           <Scoreboard />
           {isPrivileged && (
             <button
               className="btn btn-primary btn-lg"
-              onClick={() => sendEvent({ type: "resetGame" })}
+              onClick={() => sendEvent({ type: "$resetGame" })}
             >
               Play Again
             </button>
@@ -66,7 +43,7 @@ export function GameView() {
         </div>
       )}
 
-      {gameState === GAME_STATE.PlayingRound && <RoundBoard />}
+      {inRound && <RoundBoard />}
 
       <AdminPanel />
     </div>

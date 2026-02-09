@@ -1,7 +1,6 @@
 import { useState, useCallback, type ReactNode } from "react";
 import usePartySocket from "partysocket/react";
-import type { Game } from "./shared/types";
-import type { ServerMessage, ClientMessage } from "./shared/protocol";
+import type { Game, ServerMessage, ClientMessage } from "./shared";
 import {
   GameContext,
   DEFAULT_VALUE,

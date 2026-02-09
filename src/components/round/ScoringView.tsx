@@ -1,11 +1,11 @@
 import { useCurrentGame } from "../../hooks/useCurrentGame";
-import type { Answer } from "../../shared/types";
+import type { Answer } from "../../shared";
 
 export function ScoringView() {
-  const data = useCurrentGame();
-  if (!data) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame) return null;
 
-  const { players, roundAnswers, getPoints } = data;
+  const { players, roundAnswers, getPoints } = currentGame;
 
   return (
     <div className="round-screen scoring-screen">

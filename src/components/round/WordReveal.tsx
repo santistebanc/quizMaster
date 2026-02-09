@@ -1,11 +1,11 @@
 import { useCurrentGame } from "../../hooks/useCurrentGame";
 
 export function WordReveal() {
-  const data = useCurrentGame();
-  if (!data?.question) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame?.question) return null;
 
-  const { revealWords, revealIndex, questionPhase } = data;
-  const words = revealWords.length > 0 ? revealWords : data.question.text.split(/\s+/);
+  const { revealWords, revealIndex, questionPhase } = currentGame;
+  const words = revealWords.length > 0 ? revealWords : currentGame.question.text.split(/\s+/);
   const allRevealed = !questionPhase;
 
   return (

@@ -1,26 +1,26 @@
 import { useCurrentGame } from "../../hooks/useCurrentGame";
-import { ROUND_STATE } from "../../shared/states";
+import { STATE } from "../../shared";
 import { RoundBoardRow } from "./RoundBoardRow";
 import "./RoundBoard.css";
 
 export function RoundBoard() {
-  const data = useCurrentGame();
-  if (!data) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame) return null;
 
   const {
     players,
     roundAnswers,
     currentBuzzer,
     question,
-    roundState,
+    state,
     scoringDone,
     getPoints,
-  } = data;
+  } = currentGame;
 
   if (players.length === 0) return null;
 
   const answerMap = new Map(roundAnswers.map((a) => [a.playerId, a]));
-  const isGivingAnswer = roundState === ROUND_STATE.GivingAnswer;
+  const isGivingAnswer = state === STATE.GivingAnswer;
 
   const sorted = [...players].sort((a, b) => {
     const aAnswer = answerMap.get(a.id);
@@ -37,7 +37,6 @@ export function RoundBoard() {
 
   return (
     <div className="answers-panel">
-      <h3 className="answers-title">Round Board</h3>
       <div className="answers-list">
         {sorted.map((player) => (
           <RoundBoardRow

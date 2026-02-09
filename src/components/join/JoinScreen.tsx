@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useGame } from "../../GameContext";
+import type { ConnectionUserType } from "../../shared";
 import "./JoinScreen.css";
 
 export function JoinScreen() {
@@ -10,12 +11,10 @@ export function JoinScreen() {
   const [name, setName] = useState(
     () => localStorage.getItem("snapquiz_name") || ""
   );
-  const [userType, setUserType] = useState<"player" | "screen" | "admin">(
+  const [userType, setUserType] = useState<ConnectionUserType>(
     () =>
-      (localStorage.getItem("snapquiz_userType") as
-        | "player"
-        | "screen"
-        | "admin") || "player"
+      (localStorage.getItem("snapquiz_userType") as ConnectionUserType) ||
+      "player"
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -29,21 +28,19 @@ export function JoinScreen() {
 
   return (
     <div className="join-screen">
-      <h1 className="join-title">SnapQuiz</h1>
       <p className="join-subtitle">Multiplayer Quiz Game</p>
       <form className="join-form" onSubmit={handleSubmit}>
         <label className="join-label">
-          Room ID
           <input
             className="join-input"
             type="text"
             value={roomId}
             onChange={(e) => setRoomId(e.target.value)}
             placeholder="Enter room ID..."
+            aria-label="Room ID"
           />
         </label>
         <label className="join-label">
-          Your Name
           <input
             className="join-input"
             type="text"
@@ -51,10 +48,10 @@ export function JoinScreen() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Enter your name..."
             autoFocus
+            aria-label="Your name"
           />
         </label>
         <fieldset className="join-fieldset">
-          <legend className="join-legend">Join as</legend>
           <label className="join-radio">
             <input
               type="radio"

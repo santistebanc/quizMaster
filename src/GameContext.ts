@@ -1,10 +1,10 @@
 import { createContext, useContext } from "react";
-import type { Game } from "./shared/types";
-import type { ClientMessage } from "./shared/protocol";
+import type { Game, ClientMessage, ConnectionUserType } from "./shared";
 
 // ── User Type ───────────────────────────────────────
 
-export type UserType = "screen" | "player" | "admin";
+/** Re-export for backward compatibility; prefer ConnectionUserType from shared. */
+export type UserType = ConnectionUserType;
 
 // ── Role Helpers ────────────────────────────────────
 
@@ -32,7 +32,7 @@ export interface GameContextValue {
   isPrivileged: boolean;
 }
 
-const NOOP = () => {};
+const NOOP = () => { };
 
 export const DEFAULT_VALUE: GameContextValue = {
   connected: false,

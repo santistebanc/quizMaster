@@ -2,10 +2,10 @@ import { useCurrentGame } from "../../hooks/useCurrentGame";
 import { WordReveal } from "./WordReveal";
 
 export function QuestionCard() {
-  const data = useCurrentGame();
-  if (!data?.question) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame?.question) return null;
 
-  const { question, questionPhase, revealWords } = data;
+  const { question, questionPhase, revealWords } = currentGame;
 
   return (
     <div className="question-card">

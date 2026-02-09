@@ -3,10 +3,10 @@ import { useCurrentGame } from "../../hooks/useCurrentGame";
 
 export function OptionsRevealView() {
   const { userId, isPlayer, sendEvent } = useGame();
-  const data = useCurrentGame();
-  if (!data?.question) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame?.question) return null;
 
-  const { question, roundAnswers } = data;
+  const { question, roundAnswers } = currentGame;
   const myAnswer = roundAnswers.find((a) => a.playerId === userId);
   const hasAnswered = !!myAnswer;
 

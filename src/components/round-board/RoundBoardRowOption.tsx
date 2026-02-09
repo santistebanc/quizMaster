@@ -1,4 +1,4 @@
-import type { Answer, Question } from "../../shared/types";
+import type { Answer, Question } from "../../shared";
 
 interface Props {
   name: string;

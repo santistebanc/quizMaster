@@ -1,18 +1,17 @@
 import { useCurrentGame } from "../../hooks/useCurrentGame";
-import type { User } from "../../shared/types";
+import type { User } from "../../shared";
 
 export function Scoreboard() {
-  const data = useCurrentGame();
-  if (!data) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame) return null;
 
-  const { players, getPoints } = data;
+  const { players, getPoints } = currentGame;
   const sorted = [...players].sort(
     (a, b) => getPoints(b.id) - getPoints(a.id)
   );
 
   return (
     <div className="scoreboard">
-      <h3 className="scoreboard-title">Scoreboard</h3>
       <div className="scoreboard-list">
         {sorted.map((p: User, i: number) => (
           <div key={p.id} className="scoreboard-entry">

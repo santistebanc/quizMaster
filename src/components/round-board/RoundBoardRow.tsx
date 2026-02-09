@@ -1,4 +1,4 @@
-import type { Answer, User, Question } from "../../shared/types";
+import type { Answer, User, Question } from "../../shared";
 import { RoundBoardRowWaiting } from "./RoundBoardRowWaiting";
 import { RoundBoardRowBuzz } from "./RoundBoardRowBuzz";
 import { RoundBoardRowOption } from "./RoundBoardRowOption";

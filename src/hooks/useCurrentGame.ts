@@ -1,5 +1,5 @@
 import { useGame } from "../GameContext";
-import type { Game, User, Question, Answer } from "../shared/types";
+import type { Game, User, Question, Answer, State } from "../shared";
 import {
   getPlayers,
   getCurrentQuestion,
@@ -7,13 +7,13 @@ import {
   getCurrentBuzzer,
   getPlayerPoints,
   getSelectedOptions,
-} from "../shared/gameLogic";
-import type { GameState, RoundState } from "../shared/states";
-import {
   isScoringDone as checkScoringDone,
   isQuestionVisible as checkQuestionVisible,
   isQuestionPhase as checkQuestionPhase,
-} from "../shared/states";
+  isInRound as checkIsInRound,
+} from "../shared";
+
+// ── Full Game Data Hook ─────────────────────────────
 
 export interface CurrentGameData {
   game: Game;
@@ -22,10 +22,14 @@ export interface CurrentGameData {
   roundAnswers: Answer[];
   currentBuzzer: Answer | null;
   selectedOptions: Answer[];
-  gameState: GameState;
-  roundState: RoundState | null;
+  /** The unified game state. */
+  state: State;
   revealIndex: number;
   revealWords: string[];
+  /** Whether we're currently in a round. */
+  inRound: boolean;
+  /** True if options were revealed this round (OptionsReveal was entered). */
+  optionsRevealedThisRound: boolean;
   scoringDone: boolean;
   questionVisible: boolean;
   questionPhase: boolean;
@@ -40,7 +44,7 @@ export function useCurrentGame(): CurrentGameData | null {
   const { game } = useGame();
   if (!game) return null;
 
-  const { gameState, roundState } = game;
+  const { state } = game;
 
   return {
     game,
@@ -49,13 +53,40 @@ export function useCurrentGame(): CurrentGameData | null {
     roundAnswers: getRoundAnswers(game),
     currentBuzzer: getCurrentBuzzer(game),
     selectedOptions: getSelectedOptions(game),
-    gameState,
-    roundState,
+    state,
     revealIndex: game.revealIndex,
     revealWords: game.revealWords,
-    scoringDone: checkScoringDone(roundState),
-    questionVisible: checkQuestionVisible(roundState),
-    questionPhase: checkQuestionPhase(roundState),
+    inRound: checkIsInRound(game),
+    optionsRevealedThisRound: game.optionsRevealedThisRound ?? false,
+    scoringDone: checkScoringDone(game),
+    questionVisible: checkQuestionVisible(game),
+    questionPhase: checkQuestionPhase(game),
     getPoints: (playerId: string) => getPlayerPoints(game, playerId),
   };
+}
+
+// ── Focused Selectors (for components that only need one value) ───
+
+/** Get just the state. */
+export function useState(): State | null {
+  const { game } = useGame();
+  return game?.state ?? null;
+}
+
+/** Get just the players list. */
+export function usePlayers(): User[] {
+  const { game } = useGame();
+  return game ? getPlayers(game) : [];
+}
+
+/** Get just the current question. */
+export function useQuestion(): Question | null {
+  const { game } = useGame();
+  return game ? getCurrentQuestion(game) : null;
+}
+
+/** Get a function to look up player points. */
+export function usePlayerPoints(): (playerId: string) => number {
+  const { game } = useGame();
+  return (playerId: string) => (game ? getPlayerPoints(game, playerId) : 0);
 }
