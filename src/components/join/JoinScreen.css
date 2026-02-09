@@ -8,17 +8,9 @@
   padding: 1rem;
 }
 
-.join-title {
-  font-size: 2.5rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: #fff;
-  margin-bottom: 0.25rem;
-}
-
 .join-subtitle {
-  font-size: 0.85rem;
-  color: #666;
+  font-size: 1rem;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.12em;
   margin-bottom: 1rem;
@@ -36,71 +28,63 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #888;
 }
 
 .join-input {
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.15rem;
   padding: 0.6rem 0;
   border: none;
-  border-bottom: 1px solid #444;
+  border-bottom: 2px solid var(--border);
   background: transparent;
-  color: #e0e0e0;
+  color: var(--text);
 }
 
 .join-input:focus {
   outline: none;
-  border-bottom-color: #818cf8;
+  border-bottom-color: var(--accent);
+}
+
+.join-input::placeholder {
+  color: var(--text-muted);
 }
 
 .join-fieldset {
   border: none;
-  border-bottom: 1px solid #2a2a2a;
+  border-bottom: 2px solid var(--border);
   padding: 0.5rem 0;
-}
-
-.join-legend {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #888;
-  padding: 0 0.5rem;
 }
 
 .join-radio {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.9rem;
-  color: #ccc;
+  font-size: 1.05rem;
+  color: var(--text);
   padding: 0.35rem 0;
   cursor: pointer;
 }
 
 .join-radio input[type="radio"] {
-  accent-color: #818cf8;
+  accent-color: var(--accent);
 }
 
 .join-btn {
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  padding: 0.8rem;
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+  padding: 0.85rem;
   border: none;
-  border-radius: 6px;
-  background: #818cf8;
-  color: #fff;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--bg);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: filter 0.15s;
   margin-top: 0.5rem;
 }
 
 .join-btn:hover:not(:disabled) {
-  background: #6366f1;
+  filter: brightness(1.15);
 }
 
 .join-btn:disabled {

@@ -1,0 +1,31 @@
+/* ── Dynamic background: subtle animated grid ── */
+.dynamic-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dynamic-bg-grid {
+  position: absolute;
+  inset: -50%;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.2;
+  animation: grid-drift 25s linear infinite;
+}
+
+.dynamic-bg-grid:nth-child(2) {
+  background-size: 96px 96px;
+  opacity: 0.08;
+  animation-duration: 35s;
+  animation-direction: reverse;
+}
+
+@keyframes grid-drift {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(96px, 96px); }
+}

@@ -1,12 +1,30 @@
-@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
-
+/* ── Game show theme: flat colors, high contrast, bold type ── */
 :root {
   color-scheme: dark;
+  /* Palette: trivia / game show */
+  --bg: #0a0e27;
+  --bg-elevated: #141a36;
+  --border: #252d4a;
+  --text: #ffffff;
+  --text-muted: #8b8fa3;
+  --accent: #FFD100;
+  --correct: #00C853;
+  --wrong: #E53935;
+  --focus: #FFD100;
+  --round: #5C6BC0;
 }
 
 body {
-  background: #0d0d0d;
+  font-family: "DM Sans", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Display / headline font for game-show impact */
+.font-display {
+  font-family: "Bebas Neue", sans-serif;
+  letter-spacing: 0.02em;
 }

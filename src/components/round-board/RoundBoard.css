@@ -1,16 +1,8 @@
-/* ── Answers Panel ───────────────────────────────── */
+/* ── Round Board ─────────────────────────────────── */
 .answers-panel {
   margin-top: 0.75rem;
   padding-top: 0.5rem;
-  border-top: 1px solid #222;
-}
-
-.answers-title {
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: #555;
-  margin-bottom: 0.35rem;
+  border-top: 2px solid var(--border);
 }
 
 .answers-list {
@@ -23,15 +15,15 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid #222;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
 }
 
 .answer-name {
-  font-size: 0.85rem;
+  font-size: 1.05rem;
   font-weight: 600;
-  color: #e0e0e0;
-  min-width: 80px;
+  color: var(--text);
+  min-width: 90px;
 }
 
 .answer-buzzer-icon {
@@ -40,79 +32,80 @@
 }
 
 .answer-status {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   font-style: italic;
+  color: var(--text-muted);
 }
 
 .answer-status-answering {
-  color: #f59e0b;
+  color: var(--accent);
   animation: answeringPulse 1.5s ease-in-out infinite;
 }
 
 @keyframes answeringPulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  50% { opacity: 0.5; }
 }
 
 .answer-given {
-  font-size: 0.85rem;
-  color: #ccc;
+  font-size: 1rem;
+  color: var(--text-muted);
 }
 
 .answer-given-correct {
-  color: #4ade80;
-  font-weight: 600;
+  color: var(--correct);
+  font-weight: 700;
 }
 
 .answer-given-wrong {
-  color: #f87171;
+  color: var(--wrong);
   text-decoration: line-through;
-  text-decoration-color: rgba(248, 113, 113, 0.4);
+  text-decoration-color: var(--wrong);
 }
 
 .answer-x {
-  color: #f87171;
-  font-size: 0.9rem;
+  color: var(--wrong);
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
 .answer-points {
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   font-weight: 700;
   margin-left: auto;
 }
 
 .answer-points-positive {
-  color: #4ade80;
+  color: var(--correct);
 }
 
 .answer-points-negative {
-  color: #f87171;
+  color: var(--wrong);
 }
 
 .answer-option-box {
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .answer-option-correct {
-  color: #4ade80;
+  color: var(--correct);
 }
 
 .answer-option-wrong {
-  color: #f87171;
-  opacity: 0.8;
+  color: var(--wrong);
+  opacity: 0.9;
 }
 
 .answer-row-waiting {
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 .answer-total {
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
-  color: #818cf8;
+  color: var(--accent);
   margin-left: auto;
-  min-width: 2rem;
+  min-width: 2.25rem;
   text-align: right;
 }
