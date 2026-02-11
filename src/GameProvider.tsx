@@ -11,7 +11,7 @@ import {
 // ── Stable Device ID ────────────────────────────────
 
 function getDeviceId(): string {
-  const KEY = "snapquiz_device_id";
+  const KEY = "quizmaster_device_id";
   let id = localStorage.getItem(KEY);
   if (!id) {
     id = crypto.randomUUID();

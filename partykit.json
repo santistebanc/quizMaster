@@ -1,5 +1,5 @@
 {
-  "name": "snapquiz",
+  "name": "quizmaster",
   "main": "party/server.ts",
   "compatibilityDate": "2024-09-01"
 }

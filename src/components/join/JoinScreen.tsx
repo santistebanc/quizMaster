@@ -6,23 +6,23 @@ import "./JoinScreen.css";
 export function JoinScreen() {
   const { join } = useGame();
   const [roomId, setRoomId] = useState(
-    () => localStorage.getItem("snapquiz_roomId") || "quiz-room"
+    () => localStorage.getItem("quizmaster_roomId") || "quiz-room"
   );
   const [name, setName] = useState(
-    () => localStorage.getItem("snapquiz_name") || ""
+    () => localStorage.getItem("quizmaster_name") || ""
   );
   const [userType, setUserType] = useState<ConnectionUserType>(
     () =>
-      (localStorage.getItem("snapquiz_userType") as ConnectionUserType) ||
+      (localStorage.getItem("quizmaster_userType") as ConnectionUserType) ||
       "player"
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!roomId.trim() || !name.trim()) return;
-    localStorage.setItem("snapquiz_roomId", roomId.trim());
-    localStorage.setItem("snapquiz_name", name.trim());
-    localStorage.setItem("snapquiz_userType", userType);
+    localStorage.setItem("quizmaster_roomId", roomId.trim());
+    localStorage.setItem("quizmaster_name", name.trim());
+    localStorage.setItem("quizmaster_userType", userType);
     join(roomId.trim(), name.trim(), userType);
   };
 
