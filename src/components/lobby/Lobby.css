@@ -41,6 +41,19 @@
   min-width: 200px;
 }
 
+.lobby-user-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.lobby-user-icon-admin {
+  color: var(--accent);
+}
+
+.lobby-user-icon-screen {
+  color: var(--round);
+}
+
 .lobby-user-name {
   font-size: 1.1rem;
   font-weight: 600;

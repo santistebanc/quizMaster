@@ -1,12 +1,13 @@
-/* ── Admin Panel ─────────────────────────────────── */
+/* ── Admin Panel (inline in header) ──────────────── */
 .admin-panel {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 2px solid var(--border);
+  margin: 0;
+  padding: 0;
+  border: none;
 }
 
 .admin-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+  justify-content: flex-end;
 }

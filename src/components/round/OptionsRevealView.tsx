@@ -8,7 +8,10 @@ export function OptionsRevealView() {
 
   const { question, roundAnswers } = currentGame;
   const myAnswer = roundAnswers.find((a) => a.playerId === userId);
-  const hasAnswered = !!myAnswer;
+  const hasAnsweredViaBuzzer = roundAnswers.some(
+    (a) => a.playerId === userId && a.buzzed && a.answerGiven != null && a.answerGiven !== ""
+  );
+  const optionsDisabled = !isPlayer || hasAnsweredViaBuzzer;
 
   return (
     <div className="round-screen options-screen">
@@ -19,11 +22,11 @@ export function OptionsRevealView() {
             <button
               key={opt}
               className={`option-block ${isSelected ? "option-selected" : ""} ${
-                !isPlayer || hasAnswered ? "option-disabled" : ""
+                optionsDisabled ? "option-disabled" : ""
               }`}
-              disabled={!isPlayer || hasAnswered}
+              disabled={optionsDisabled}
               onClick={() => {
-                if (isPlayer && userId && !hasAnswered) {
+                if (!optionsDisabled && userId) {
                   sendEvent({
                     type: "selectOption",
                     playerId: userId,

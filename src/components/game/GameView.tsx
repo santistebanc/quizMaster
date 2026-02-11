@@ -17,11 +17,14 @@ export function GameView() {
   return (
     <div className="game-view">
       <header className="game-header">
-        {game.currentRound != null && (
-          <span className="game-round-badge">
-            Round {game.currentRound + 1} / {game.rounds.length}
-          </span>
-        )}
+        <div className="game-header-left">
+          {game.currentRound != null && (
+            <span className="game-round-badge">
+              Round {game.currentRound + 1} / {game.rounds.length}
+            </span>
+          )}
+        </div>
+        <AdminPanel />
       </header>
 
       {state === STATE.Lobby && <Lobby />}
@@ -35,7 +38,7 @@ export function GameView() {
           {isPrivileged && (
             <button
               className="btn btn-primary btn-lg"
-              onClick={() => sendEvent({ type: "$resetGame" })}
+              onClick={() => sendEvent({ type: "$reset" })}
             >
               Play Again
             </button>
@@ -44,8 +47,6 @@ export function GameView() {
       )}
 
       {inRound && <RoundBoard />}
-
-      <AdminPanel />
     </div>
   );
 }

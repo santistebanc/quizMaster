@@ -4,6 +4,16 @@ export function AnswerEvaluationView() {
   const currentGame = useCurrentGame();
   if (!currentGame) return null;
 
-  // Answer is already shown in the round board; no duplicate here.
-  return null;
+  const { currentBuzzer } = currentGame;
+  const answerGiven = currentBuzzer?.answerGiven?.trim();
+
+  if (!answerGiven) return null;
+
+  return (
+    <div className="round-screen">
+      <p className="round-big-text answer-evaluation-given">
+        &ldquo;{answerGiven}&rdquo;
+      </p>
+    </div>
+  );
 }

@@ -1,3 +1,4 @@
+import { CorrectIcon, WrongIcon } from "../icons/CorrectWrongIcons";
 import "./ResultDisplay.css";
 
 interface Props {
@@ -13,7 +14,11 @@ export function ResultDisplay({ type, answer }: Props) {
     return (
         <div className="result-display">
             <div className={`result-icon result-${type}`}>
-                {isCorrect ? "✓" : "✗"}
+                {isCorrect ? (
+                    <CorrectIcon size={72} />
+                ) : (
+                    <WrongIcon size={72} />
+                )}
             </div>
             {answer && <p className="result-answer">{answer}</p>}
         </div>

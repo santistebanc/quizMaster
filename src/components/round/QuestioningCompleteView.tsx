@@ -1,3 +1,5 @@
+import { BuzzerButton } from "./BuzzerButton";
+
 export function QuestioningCompleteView() {
-  return <div className="round-screen questioning-complete-screen" />;
+  return <BuzzerButton />;
 }

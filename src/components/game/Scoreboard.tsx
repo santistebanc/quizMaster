@@ -1,5 +1,6 @@
 import { useCurrentGame } from "../../hooks/useCurrentGame";
 import type { User } from "../../shared";
+import { UserTypeIcon } from "../icons/UserTypeIcons";
 
 export function Scoreboard() {
   const currentGame = useCurrentGame();
@@ -16,8 +17,12 @@ export function Scoreboard() {
         {sorted.map((p: User, i: number) => (
           <div key={p.id} className="scoreboard-entry">
             <span className="scoreboard-rank">{i + 1}</span>
+            <UserTypeIcon
+              kind={p.isAdmin ? "admin" : "player"}
+              className={`scoreboard-entry-icon ${p.isAdmin ? "scoreboard-entry-icon-admin" : ""}`}
+              size={18}
+            />
             <span className="scoreboard-name">{p.name}</span>
-            {p.isAdmin && <span className="badge badge-admin">admin</span>}
             <span className="scoreboard-points">
               {getPoints(p.id)} pts
             </span>

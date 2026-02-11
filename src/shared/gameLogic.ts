@@ -249,6 +249,20 @@ export function initReveal(game: Game): void {
     game.revealPaused = false;
 }
 
+/** Transition to next round (CategoryReveal) or GameOver. Call after scoring. */
+export function finishRoundToNextOrGameOver(game: Game): void {
+    if (
+        game.currentRound !== null &&
+        game.currentRound < game.rounds.length - 1
+    ) {
+        game.currentRound++;
+        game.optionsRevealedThisRound = false;
+        game.state = "CategoryReveal";
+    } else {
+        game.state = "GameOver";
+    }
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // STATE TAG HELPERS
 // ══════════════════════════════════════════════════════════════════════════════

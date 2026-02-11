@@ -1,5 +1,6 @@
 import { useGame } from "../../GameContext";
 import type { User } from "../../shared";
+import { UserTypeIcon } from "../icons/UserTypeIcons";
 import "./Lobby.css";
 
 export function Lobby() {
@@ -21,8 +22,12 @@ export function Lobby() {
         <ul className="lobby-list">
           {players.map((u: User) => (
             <li key={u.id} className="lobby-user">
+              <UserTypeIcon
+                kind={u.isAdmin ? "admin" : "player"}
+                className={`lobby-user-icon ${u.isAdmin ? "lobby-user-icon-admin" : ""}`}
+                size={18}
+              />
               <span className="lobby-user-name">{u.name}</span>
-              {u.isAdmin && <span className="badge badge-admin">admin</span>}
             </li>
           ))}
         </ul>
@@ -32,8 +37,12 @@ export function Lobby() {
             <ul className="lobby-list">
               {screens.map((u: User) => (
                 <li key={u.id} className="lobby-user">
+                  <UserTypeIcon
+                    kind="screen"
+                    className="lobby-user-icon lobby-user-icon-screen"
+                    size={18}
+                  />
                   <span className="lobby-user-name">{u.name}</span>
-                  <span className="badge badge-screen">screen</span>
                 </li>
               ))}
             </ul>
@@ -44,7 +53,7 @@ export function Lobby() {
       {isPrivileged && (
         <button
           className="btn btn-primary btn-lg"
-          onClick={() => sendEvent({ type: "$startGame" })}
+          onClick={() => sendEvent({ type: "$start" })}
           disabled={players.length === 0}
         >
           Start Game

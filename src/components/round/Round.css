@@ -14,6 +14,15 @@
   color: var(--text);
 }
 
+.answer-evaluation-given {
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+  color: var(--round);
+  text-transform: none;
+  text-wrap: pretty;
+}
+
 /* ── Category ────────────────────────────────────── */
 .category-screen {
   padding: 1rem 0;
@@ -48,15 +57,26 @@
   font-size: 2rem;
   color: var(--text);
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .question-text-full {
   margin-top: 0.25rem;
 }
 
+.question-text-ellipsis {
+  display: inline-block;
+  animation: questionEllipsisPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes questionEllipsisPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 /* ── Word Reveal ─────────────────────────────────── */
 .word {
-  transition: opacity 0.25s ease, color 0.25s ease;
+  transition: opacity 0.25s ease;
 }
 
 .word.revealed {
@@ -64,35 +84,39 @@
   opacity: 1;
 }
 
-.word.hidden {
-  color: var(--border);
-  opacity: 0.2;
-}
-
-/* ── Buzzer (flat red, no gradient) ───────────────── */
+/* ── Buzzer (full width, neutral) ──────────────────── */
 .buzzer-btn {
-  width: 160px;
-  height: 160px;
-  border-radius: 50%;
-  border: 4px solid var(--wrong);
-  background: var(--wrong);
+  width: 100%;
+  min-height: 140px;
+  padding: 1rem 2rem;
+  border-radius: 4px;
+  border: 2px solid var(--border);
+  background: var(--bg-elevated);
   color: var(--text);
   font-family: "Bebas Neue", sans-serif;
-  font-size: 1.75rem;
+  font-size: 2rem;
   letter-spacing: 0.08em;
   cursor: pointer;
   margin: 0.75rem 0;
-  transition: transform 0.1s, filter 0.15s;
+  transition: border-color 0.15s, background 0.15s, filter 0.15s;
 }
 
 .buzzer-btn:hover {
-  transform: scale(1.05);
-  filter: brightness(1.15);
+  filter: brightness(1.1);
 }
 
 .buzzer-btn:active {
-  transform: scale(0.97);
-  filter: brightness(0.9);
+  filter: brightness(0.95);
+}
+
+.buzzer-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  filter: none;
+}
+
+.buzzer-btn:disabled:hover {
+  filter: none;
 }
 
 /* ── Buzzer List ─────────────────────────────────── */
@@ -227,6 +251,7 @@
   color: var(--text);
   cursor: pointer;
   text-align: center;
+  text-wrap: pretty;
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -250,10 +275,16 @@
   cursor: default;
 }
 
-.option-correct {
+.option-block.option-correct {
   border-color: var(--correct);
   background: transparent;
   color: var(--correct);
+  font-size: 1.45rem;
+  padding: 1.15rem 1.35rem;
+  min-width: 260px;
+  transform: scale(1.08);
+  transform-origin: center center;
+  margin: 0.15rem 0;
 }
 
 .option-wrong {
@@ -262,12 +293,65 @@
   color: var(--text-muted);
 }
 
+/* Only for the current user: highlight the wrong option they selected in red */
+.option-wrong-my-choice {
+  border-color: var(--wrong);
+  background: rgba(229, 57, 53, 0.12);
+  color: var(--wrong);
+}
+
+.option-result-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.option-block-icon {
+  flex-shrink: 0;
+  color: inherit;
+}
+
 .option-players {
   display: flex;
   gap: 0.3rem;
   margin-top: 0.35rem;
   flex-wrap: wrap;
   justify-content: center;
+}
+
+.option-result-with-players {
+  position: relative;
+  padding-bottom: 0.5rem;
+  z-index: 1;
+}
+
+.option-result-with-players + .option-block {
+  position: relative;
+  z-index: 0;
+}
+
+.option-players-overlay {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  transform: translate(15%, 50%);
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  z-index: 10;
+}
+
+.option-players-overlay .option-player-name {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 2px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .option-player-name {

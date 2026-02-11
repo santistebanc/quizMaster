@@ -6,6 +6,8 @@ import { RoundBoardRowOption } from "./RoundBoardRowOption";
 interface Props {
   player: User;
   answer: Answer | undefined;
+  /** 1-based place in buzzer queue (1st, 2nd, ...) when they have buzzed. */
+  buzzPlace: number | undefined;
   isCurrent: boolean;
   isGivingAnswer: boolean;
   scoringDone: boolean;
@@ -16,6 +18,7 @@ interface Props {
 export function RoundBoardRow({
   player,
   answer,
+  buzzPlace,
   isCurrent,
   isGivingAnswer,
   scoringDone,
@@ -24,7 +27,11 @@ export function RoundBoardRow({
 }: Props) {
   if (!answer) {
     return (
-      <RoundBoardRowWaiting name={player.name} totalPoints={totalPoints} />
+      <RoundBoardRowWaiting
+        name={player.name}
+        isAdmin={player.isAdmin}
+        totalPoints={totalPoints}
+      />
     );
   }
 
@@ -32,7 +39,9 @@ export function RoundBoardRow({
     return (
       <RoundBoardRowBuzz
         name={player.name}
+        isAdmin={player.isAdmin}
         answer={answer}
+        buzzPlace={buzzPlace}
         isCurrent={isCurrent}
         isGivingAnswer={isGivingAnswer}
         scoringDone={scoringDone}
@@ -44,6 +53,7 @@ export function RoundBoardRow({
   return (
     <RoundBoardRowOption
       name={player.name}
+      isAdmin={player.isAdmin}
       answer={answer}
       question={question}
       scoringDone={scoringDone}

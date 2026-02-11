@@ -19,12 +19,10 @@ import { AnswerRevealView } from "./AnswerRevealView";
 const OPTIONS_VISIBLE_STATES: State[] = [
   STATE.OptionsReveal,
   STATE.CorrectOptionReveal,
-  STATE.Scoring,
 ];
 
 // One state → one component. Adding a new state is a single line.
 // OptionsReveal & CorrectOptionReveal are rendered via PersistentOptions below.
-// Scoring state: no dedicated view — round board already shows results.
 const STATE_COMPONENTS: Partial<Record<State, ComponentType>> = {
   [STATE.CategoryReveal]: CategoryRevealView,
   [STATE.Questioning]: QuestioningView,
@@ -36,14 +34,13 @@ const STATE_COMPONENTS: Partial<Record<State, ComponentType>> = {
   [STATE.AnswerReveal]: AnswerRevealView,
 };
 
-/** Options stay on screen from OptionsReveal through CorrectOptionReveal and Scoring. */
+/** Options stay on screen from OptionsReveal through CorrectOptionReveal. */
 function PersistentOptions() {
   const currentGame = useCurrentGame();
   if (!currentGame?.inRound) return null;
   const { state } = currentGame;
   if (state === STATE.OptionsReveal) return <OptionsRevealView />;
-  if (state === STATE.CorrectOptionReveal || state === STATE.Scoring)
-    return <CorrectOptionRevealView />;
+  if (state === STATE.CorrectOptionReveal) return <CorrectOptionRevealView />;
   return null;
 }
 
@@ -67,10 +64,6 @@ export function RoundView() {
       {!optionsVisible && StateComponent ? (
         <div className="round-screen question-screen">
           <StateComponent />
-        </div>
-      ) : !optionsVisible && state === STATE.Scoring && !optionsRevealedThisRound ? (
-        <div className="round-screen question-screen">
-          <AnswerRevealView />
         </div>
       ) : null}
     </>

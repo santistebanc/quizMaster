@@ -39,10 +39,6 @@ export interface Config {
   beforeOptionsTimeout: number;
   /** Options reveal: time to select before auto-advance (ms). */
   optionsTimeout: number;
-  /** Selected options reveal display duration (ms). */
-  selectedOptionsTimeout: number;
-  /** Correct option reveal display duration (ms). */
-  correctOptionTimeout: number;
 }
 
 export interface User {
