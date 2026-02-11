@@ -1,18 +1,19 @@
-import { useGame } from "../../GameContext";
-import { STATE, isInRound } from "../../shared";
+import { useGameView } from "../../hooks/useGameView";
+import { STATE } from "../../shared";
 import "./GameView.css";
 import { Lobby } from "../lobby/Lobby";
 import { RoundView } from "../round/RoundView";
-import { RoundBoard } from "../round-board/RoundBoard";
+import { Scoreboard } from "../scoreboard/Scoreboard";
 import { AdminPanel } from "../admin/AdminPanel";
-import { Scoreboard } from "./Scoreboard";
+import { SettingsIcon } from "../icons/SettingsIcon";
 
-export function GameView() {
-  const { sendEvent, isPrivileged, game } = useGame();
+export interface GameViewProps {
+  onOpenSettings?: () => void;
+}
+
+export function GameView({ onOpenSettings }: GameViewProps = {}) {
+  const { game, state, inRound, isAdmin, sendEvent } = useGameView();
   if (!game) return null;
-
-  const { state } = game;
-  const inRound = isInRound(game);
 
   return (
     <div className="game-view">
@@ -24,7 +25,17 @@ export function GameView() {
             </span>
           )}
         </div>
-        <AdminPanel />
+        <div className="game-header-right">
+          <AdminPanel />
+          <button
+            type="button"
+            className="btn btn-secondary game-settings-btn"
+            onClick={onOpenSettings}
+            aria-label="Settings"
+          >
+            <SettingsIcon size={20} />
+          </button>
+        </div>
       </header>
 
       {state === STATE.Lobby && <Lobby />}
@@ -34,8 +45,7 @@ export function GameView() {
       {state === STATE.GameOver && (
         <div className="round-screen">
           <h2 className="round-big-text">Game Over!</h2>
-          <Scoreboard />
-          {isPrivileged && (
+          {isAdmin && (
             <button
               className="btn btn-primary btn-lg"
               onClick={() => sendEvent({ type: "$reset" })}
@@ -46,7 +56,7 @@ export function GameView() {
         </div>
       )}
 
-      {inRound && <RoundBoard />}
+      <Scoreboard />
     </div>
   );
 }

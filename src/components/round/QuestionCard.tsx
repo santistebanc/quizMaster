@@ -1,19 +1,17 @@
-import { useCurrentGame } from "../../hooks/useCurrentGame";
+import { useQuestionCard } from "../../hooks/useQuestionCard";
 import { WordReveal } from "./WordReveal";
 
 export function QuestionCard() {
-  const currentGame = useCurrentGame();
-  if (!currentGame?.question) return null;
-
-  const { question, questionPhase, revealWords } = currentGame;
+  const { visible, category, text, showWordReveal } = useQuestionCard();
+  if (!visible) return null;
 
   return (
     <div className="question-card">
-      <span className="question-category">{question.category}</span>
-      {questionPhase && revealWords.length > 0 ? (
+      <span className="question-category">{category}</span>
+      {showWordReveal ? (
         <WordReveal />
       ) : (
-        <p className="question-text-full">{question.text}</p>
+        <p className="question-text-full">{text}</p>
       )}
     </div>
   );

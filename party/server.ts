@@ -43,7 +43,9 @@ export default class QuizServer implements Party.Server {
     const userType = userTypeRaw;
     const userId = deviceId || connection.id;
     const storedType = toUserKind(userType);
-    const isAdmin = isAdminType(userType);
+    const adminParam = url.searchParams.get("admin");
+    const isAdmin =
+      adminParam === "1" || adminParam === "true" || isAdminType(userType);
 
     const existingUser = this.game.users.find((u) => u.id === userId);
     if (existingUser) {
@@ -75,7 +77,16 @@ export default class QuizServer implements Party.Server {
     if (!isClientMessage(parsed) || !parsed.event) return;
 
     this.clearStateTimer();
+    const event = parsed.event as { type: string; userId?: string };
     processEvent(this.game, parsed.event);
+    if (event.type === "userKick" && typeof event.userId === "string") {
+      for (const conn of this.room.getConnections()) {
+        const state = getConnectionState(conn.state);
+        if (state?.userId === event.userId) {
+          conn.close();
+        }
+      }
+    }
     this.afterStateChange();
   }
 

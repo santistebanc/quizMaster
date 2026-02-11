@@ -1,5 +1,6 @@
 /* ── Join Screen ─────────────────────────────────── */
 .join-screen {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -8,22 +9,151 @@
   padding: 1rem;
 }
 
-.join-subtitle {
-  font-size: 1rem;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  margin-bottom: 1rem;
-}
-
 .join-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   width: 100%;
   max-width: 360px;
 }
 
+/* ── Room ID box (click to edit) ─────────────────── */
+.join-room-box-wrap {
+  width: 100%;
+}
+
+.join-room-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+}
+
+.join-room-box,
+.join-room-input {
+  display: block;
+  width: 100%;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.join-room-box {
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.join-room-box:hover {
+  border-color: var(--text-muted);
+  background: var(--border);
+}
+
+.join-room-input {
+  cursor: text;
+  outline: none;
+  border-color: var(--accent);
+}
+
+.join-room-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ── Role switch + Admin toggle ─────────────────── */
+.join-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.join-role-row {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.join-role-switch {
+  display: flex;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.join-role-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 52px;
+  height: 52px;
+  padding: 0 1rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+}
+
+.join-role-label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.join-role-btn:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.join-role-btn-active {
+  color: var(--accent);
+  background: var(--border);
+}
+
+.join-admin-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.join-admin-btn-corner {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  border-width: 1px;
+}
+
+.join-admin-btn:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.join-admin-btn-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(255, 209, 0, 0.12);
+}
+
+/* ── Name input ─────────────────────────────────── */
 .join-label {
   display: flex;
   flex-direction: column;
@@ -33,7 +163,7 @@
 .join-input {
   font-family: inherit;
   font-size: 1.15rem;
-  padding: 0.6rem 0;
+  padding: 0.65rem 0;
   border: none;
   border-bottom: 2px solid var(--border);
   background: transparent;
@@ -49,38 +179,19 @@
   color: var(--text-muted);
 }
 
-.join-fieldset {
-  border: none;
-  border-bottom: 2px solid var(--border);
-  padding: 0.5rem 0;
-}
-
-.join-radio {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.05rem;
-  color: var(--text);
-  padding: 0.35rem 0;
-  cursor: pointer;
-}
-
-.join-radio input[type="radio"] {
-  accent-color: var(--accent);
-}
-
+/* ── Join button ────────────────────────────────── */
 .join-btn {
   font-family: "Bebas Neue", sans-serif;
   font-size: 1.35rem;
   letter-spacing: 0.08em;
   padding: 0.85rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--accent);
   color: var(--bg);
   cursor: pointer;
   transition: filter 0.15s;
-  margin-top: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .join-btn:hover:not(:disabled) {

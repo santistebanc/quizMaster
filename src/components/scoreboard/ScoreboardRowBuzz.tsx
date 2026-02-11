@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Answer } from "../../shared";
 import { BuzzerIcon } from "../icons/BuzzerIcon";
 import { CorrectIcon, WrongIcon } from "../icons/CorrectWrongIcons";
@@ -11,23 +12,24 @@ interface Props {
   name: string;
   isAdmin?: boolean;
   answer: Answer;
-  /** 1-based place in buzzer queue; shown when they've buzzed but not yet given answer. */
   buzzPlace: number | undefined;
   isCurrent: boolean;
   isGivingAnswer: boolean;
   scoringDone: boolean;
   totalPoints: number;
+  action?: ReactNode;
 }
 
-export function RoundBoardRowBuzz({
+export function ScoreboardRowBuzz({
   name,
   isAdmin,
   answer: a,
   buzzPlace,
   isCurrent,
   isGivingAnswer,
-  scoringDone,
+  scoringDone: _scoringDone,
   totalPoints,
+  action,
 }: Props) {
   const isCorrect = a.evaluation === "correct";
   const isWrong = a.evaluation === "wrong";
@@ -43,7 +45,7 @@ export function RoundBoardRowBuzz({
   const showPlace = !a.answerGiven && buzzPlace != null;
 
   return (
-    <div className="answer-row answer-row-buzz">
+    <div className={`answer-row answer-row-buzz ${action ? "answer-row-with-action" : ""}`}>
       <span className="answer-name-cell">
         <UserTypeIcon
           kind={isAdmin ? "admin" : "player"}
@@ -53,7 +55,6 @@ export function RoundBoardRowBuzz({
         <div className="answer-name">{name}</div>
       </span>
       <div className="answer-row-answer-cell">
-        {/* Buzzed, not yet given answer: show icon + place (1st, 2nd, 3rd, ...) */}
         {showPlace && !isCurrent && (
           <span className="answer-buzzer-place-wrap" title={`Place ${buzzPlace} in line`}>
             <BuzzerIcon className="answer-buzzer-place-icon" size={18} />
@@ -77,14 +78,12 @@ export function RoundBoardRowBuzz({
             </span>
           </>
         )}
-        {/* Answer given, not yet evaluated */}
         {a.answerGiven && !a.evaluation && (
           <span className="answer-given">
             &ldquo;{a.answerGiven}&rdquo;
             {pointsInline}
           </span>
         )}
-        {/* Evaluated correct */}
         {a.answerGiven && isCorrect && (
           <span className="answer-given answer-given-correct">
             <CorrectIcon className="answer-status-icon" size={24} />
@@ -92,7 +91,6 @@ export function RoundBoardRowBuzz({
             {pointsInline}
           </span>
         )}
-        {/* Evaluated wrong */}
         {a.answerGiven && isWrong && (
           <span className="answer-given answer-given-wrong">
             <WrongIcon className="answer-status-icon" size={24} />
@@ -102,6 +100,7 @@ export function RoundBoardRowBuzz({
         )}
       </div>
       <span className="answer-total">{totalPoints}</span>
+      {action && <span className="answer-row-action-cell">{action}</span>}
     </div>
   );
 }

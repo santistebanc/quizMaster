@@ -1,20 +1,8 @@
-import { useState } from "react";
-import { useGame } from "../../GameContext";
-import { getCurrentBuzzer } from "../../shared";
+import { useAnswerInput } from "../../hooks/useAnswerInput";
 
 export function AnswerInput() {
-  const { userId, game, sendEvent } = useGame();
-  const [text, setText] = useState("");
-  if (!game || !userId) return null;
-
-  const currentBuzzer = getCurrentBuzzer(game);
-  if (currentBuzzer?.playerId !== userId) return null;
-
-  const handleSubmit = () => {
-    if (!text.trim()) return;
-    sendEvent({ type: "answerSubmit", playerId: userId, answerGiven: text.trim() });
-    setText("");
-  };
+  const { visible, text, setText, handleSubmit } = useAnswerInput();
+  if (!visible) return null;
 
   return (
     <div className="answer-input-container">

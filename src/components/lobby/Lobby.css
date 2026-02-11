@@ -12,16 +12,8 @@
   margin-bottom: 0.35rem;
 }
 
-.lobby-room {
-  font-size: 1rem;
-  color: var(--text-muted);
-  margin-bottom: 1rem;
-}
-
-.lobby-empty {
-  font-size: 1.05rem;
-  color: var(--text-muted);
-  font-style: italic;
+.lobby-screens {
+  margin-top: 0.75rem;
 }
 
 .lobby-list {

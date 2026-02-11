@@ -50,8 +50,10 @@ export function getSelectedOptions(game: Game): Answer[] {
     );
 }
 
-/** Get total points for a player across all rounds. */
+/** Get total points for a player across all rounds (uses pointsOverride if set). */
 export function getPlayerPoints(game: Game, playerId: string): number {
+    const override = game.pointsOverride?.[playerId];
+    if (typeof override === "number") return override;
     const allAnswers = game.rounds.flatMap((r) => r.answers);
     return allAnswers
         .filter((a) => a.playerId === playerId)
@@ -199,6 +201,42 @@ export function givePoints(game: Game): void {
 export function resetAllAnswers(game: Game): void {
     for (const round of game.rounds) {
         round.answers = [];
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ADMIN: user management (called from machine handlers)
+// ══════════════════════════════════════════════════════════════════════════════
+
+/** Remove a user from the room (game state only; server must close connection). */
+export function userKick(game: Game, userId: string): void {
+    game.users = game.users.filter((u) => u.id !== userId);
+    if (game.pointsOverride) {
+        delete game.pointsOverride[userId];
+    }
+}
+
+/** Set a user's display name. */
+export function userSetName(game: Game, userId: string, name: string): void {
+    const user = game.users.find((u) => u.id === userId);
+    if (user) user.name = name.trim();
+}
+
+/** Toggle a user's admin flag. */
+export function userSetAdmin(game: Game, userId: string): void {
+    const user = game.users.find((u) => u.id === userId);
+    if (user && user.type === "player") user.isAdmin = !user.isAdmin;
+}
+
+/** Set a player's score override (total points). */
+export function userSetScore(game: Game, playerId: string, points: number): void {
+    if (!game.pointsOverride) game.pointsOverride = {};
+    const value = Math.max(0, Math.round(points));
+    if (value === 0) {
+        delete game.pointsOverride[playerId];
+        if (Object.keys(game.pointsOverride).length === 0) delete game.pointsOverride;
+    } else {
+        game.pointsOverride[playerId] = value;
     }
 }
 

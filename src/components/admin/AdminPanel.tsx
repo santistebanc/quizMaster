@@ -1,16 +1,9 @@
-import { useGame } from "../../GameContext";
-import { STATE_EVENTS } from "../../shared";
+import { useAdminPanel } from "../../hooks/useAdminPanel";
 import "./AdminPanel.css";
 
 export function AdminPanel() {
-  const { isPrivileged, sendEvent, game } = useGame();
-  if (!isPrivileged || !game) return null;
-
-  const { state } = game;
-  const allEvents = STATE_EVENTS[state] ?? [];
-  const adminEvents = allEvents.filter((evt) => evt.startsWith("$"));
-
-  if (adminEvents.length === 0) return null;
+  const { visible, adminEvents, sendEvent } = useAdminPanel();
+  if (!visible) return null;
 
   return (
     <div className="admin-panel">

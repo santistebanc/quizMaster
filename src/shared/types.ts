@@ -26,6 +26,8 @@ export interface Game {
   revealPaused: boolean;
   /** True once we've entered OptionsReveal this round; options stay visible until round ends. */
   optionsRevealedThisRound: boolean;
+  /** Optional admin override for a player's total score (playerId -> points). */
+  pointsOverride?: Record<string, number>;
 }
 
 export interface Config {

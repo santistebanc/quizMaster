@@ -1,0 +1,44 @@
+/* ── Room Settings ───────────────────────────────── */
+.room-settings {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.room-settings-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.room-settings-back {
+  flex-shrink: 0;
+  padding: 0.5rem;
+  border-radius: 8px;
+}
+
+.room-settings-title {
+  font-family: "Bebas Neue", sans-serif;
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  margin: 0;
+  flex: 1;
+}
+
+.room-settings-exit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--wrong);
+  border-color: var(--wrong);
+}
+
+.room-settings-exit-btn:hover {
+  background: rgba(229, 57, 53, 0.12);
+}

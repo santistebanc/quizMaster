@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { useCurrentGame } from "../../hooks/useCurrentGame";
+import { useRoundView } from "../../hooks/useRoundView";
 import "./Round.css";
 import type { State } from "../../shared";
 import { STATE } from "../../shared";
@@ -15,14 +15,6 @@ import { OptionsRevealView } from "./OptionsRevealView";
 import { CorrectOptionRevealView } from "./CorrectOptionRevealView";
 import { AnswerRevealView } from "./AnswerRevealView";
 
-// States after options first appear: keep options on screen for all of these.
-const OPTIONS_VISIBLE_STATES: State[] = [
-  STATE.OptionsReveal,
-  STATE.CorrectOptionReveal,
-];
-
-// One state → one component. Adding a new state is a single line.
-// OptionsReveal & CorrectOptionReveal are rendered via PersistentOptions below.
 const STATE_COMPONENTS: Partial<Record<State, ComponentType>> = {
   [STATE.CategoryReveal]: CategoryRevealView,
   [STATE.Questioning]: QuestioningView,
@@ -34,34 +26,33 @@ const STATE_COMPONENTS: Partial<Record<State, ComponentType>> = {
   [STATE.AnswerReveal]: AnswerRevealView,
 };
 
-/** Options stay on screen from OptionsReveal through CorrectOptionReveal. */
-function PersistentOptions() {
-  const currentGame = useCurrentGame();
-  if (!currentGame?.inRound) return null;
-  const { state } = currentGame;
-  if (state === STATE.OptionsReveal) return <OptionsRevealView />;
-  if (state === STATE.CorrectOptionReveal) return <CorrectOptionRevealView />;
-  return null;
+function PersistentOptions({ view }: { view: "options" | "correct" }) {
+  if (view === "options") return <OptionsRevealView />;
+  return <CorrectOptionRevealView />;
 }
 
 export function RoundView() {
-  const currentGame = useCurrentGame();
-  if (!currentGame?.inRound) return null;
+  const {
+    inRound,
+    state,
+    questionVisible,
+    showPersistentOptions,
+    persistentView,
+  } = useRoundView();
 
-  const { state, questionVisible, optionsRevealedThisRound } = currentGame;
-  const optionsVisible =
-    optionsRevealedThisRound && OPTIONS_VISIBLE_STATES.includes(state);
+  if (!inRound || !state) return null;
+
   const StateComponent = STATE_COMPONENTS[state] ?? null;
 
   return (
     <>
       {questionVisible && <QuestionCard />}
-      {optionsVisible && (
+      {showPersistentOptions && persistentView && (
         <div className="round-screen question-screen options-persistent">
-          <PersistentOptions />
+          <PersistentOptions view={persistentView} />
         </div>
       )}
-      {!optionsVisible && StateComponent ? (
+      {!showPersistentOptions && StateComponent ? (
         <div className="round-screen question-screen">
           <StateComponent />
         </div>

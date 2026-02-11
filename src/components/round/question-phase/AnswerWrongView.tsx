@@ -1,17 +1,9 @@
-import { useCurrentGame } from "../../../hooks/useCurrentGame";
+import { useAnswerResultView } from "../../../hooks/useAnswerResultView";
 import { ResultDisplay } from "../ResultDisplay";
 
-function getLastEvaluatedAnswerGiven(roundAnswers: { buzzed?: boolean; evaluation?: string; answerGiven?: string }[]): string | undefined {
-  const evaluated = roundAnswers.filter((a) => a.buzzed && a.evaluation !== undefined);
-  const last = evaluated[evaluated.length - 1];
-  return last?.answerGiven?.trim();
-}
-
 export function AnswerWrongView() {
-  const currentGame = useCurrentGame();
-  if (!currentGame) return null;
-
-  const answerGiven = getLastEvaluatedAnswerGiven(currentGame.roundAnswers);
+  const { visible, answerGiven } = useAnswerResultView();
+  if (!visible) return null;
 
   return (
     <div className="round-screen">

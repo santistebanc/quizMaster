@@ -22,64 +22,24 @@
   gap: 0.75rem;
 }
 
+.game-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.game-settings-btn {
+  padding: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .game-round-badge {
   font-family: "Bebas Neue", sans-serif;
   font-size: 1.25rem;
   letter-spacing: 0.08em;
   color: var(--accent);
-}
-
-/* ── Scoreboard ──────────────────────────────────── */
-.scoreboard {
-  margin-bottom: 0.75rem;
-}
-
-.scoreboard-list {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.scoreboard-entry {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.scoreboard-entry-icon {
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.scoreboard-entry-icon-admin {
-  color: var(--accent);
-}
-
-.scoreboard-rank {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  min-width: 1.5rem;
-  text-align: center;
-}
-
-.scoreboard-entry:first-child .scoreboard-rank {
-  color: var(--accent);
-}
-
-.scoreboard-name {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.scoreboard-points {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--accent);
-  margin-left: auto;
 }
 
 .round-complete-actions {

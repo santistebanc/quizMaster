@@ -1,0 +1,46 @@
+/* ── Loading screen (fonts + connection) ─────────── */
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.loading-screen-font-warmup {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-screen .connecting-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  animation: connecting-fadein 0.35s ease-out 0.2s both;
+}
+
+@keyframes connecting-fadein {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.loading-screen .connecting-dot {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: connecting-bounce 0.6s ease-in-out infinite both;
+}
+
+.loading-screen .connecting-dot:nth-child(1) { animation-delay: 0s; }
+.loading-screen .connecting-dot:nth-child(2) { animation-delay: 0.15s; }
+.loading-screen .connecting-dot:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes connecting-bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.6; }
+  40% { transform: scale(1.2); opacity: 1; }
+}

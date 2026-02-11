@@ -1,82 +1,36 @@
-import { useState, useCallback, type ReactNode } from "react";
-import usePartySocket from "partysocket/react";
-import type { Game, ServerMessage, ClientMessage } from "./shared";
-import {
-  GameContext,
-  DEFAULT_VALUE,
-  getRoleFlags,
-  type UserType,
-} from "./GameContext";
-
-// ── Stable Device ID ────────────────────────────────
-
-function getDeviceId(): string {
-  const KEY = "quizmaster_device_id";
-  let id = localStorage.getItem(KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(KEY, id);
-  }
-  return id;
-}
-
-// ── Inner Provider (active connection) ──────────────
+import type { ReactNode } from "react";
+import { GameContext, DEFAULT_VALUE, getRoleFlags, type UserType } from "./GameContext";
+import { usePartyConnection } from "./hooks/usePartyConnection";
+import { useGameProvider } from "./hooks/useGameProvider";
 
 function ConnectedProvider({
   roomId,
   name,
   userType,
+  isAdmin: isAdminParam,
+  joinInfo,
   children,
   onDisconnect,
 }: {
   roomId: string;
   name: string;
   userType: UserType;
+  isAdmin: boolean;
+  joinInfo: { roomId: string; name: string; userType: UserType; isAdmin: boolean };
   children: ReactNode;
   onDisconnect: () => void;
 }) {
-  const [connected, setConnected] = useState(false);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [game, setGame] = useState<Game | null>(null);
-
-  const ws = usePartySocket({
-    host: "localhost:1999",
-    room: roomId,
-    id: getDeviceId(),
-    query: { name, userType, deviceId: getDeviceId() },
-    onOpen() {
-      setConnected(true);
-    },
-    onClose() {
-      setConnected(false);
-    },
-    onMessage(evt: MessageEvent) {
-      const msg = JSON.parse(evt.data) as ServerMessage;
-      if (msg.type === "welcome") {
-        setUserId(msg.userId);
-      } else if (msg.type === "sync") {
-        setGame(msg.game);
-      } else if (msg.type === "error") {
-        console.error("Server error:", msg.message);
-      }
-    },
+  const { connected, userId, game, sendEvent, disconnect } = usePartyConnection({
+    roomId,
+    name,
+    userType,
+    isAdmin: isAdminParam,
+    onDisconnect,
   });
 
-  const sendEvent = useCallback(
-    (event: ClientMessage["event"]) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(
-          JSON.stringify({ type: "event", event } satisfies ClientMessage)
-        );
-      }
-    },
-    [ws]
-  );
-
-  const disconnect = useCallback(() => {
-    ws.close();
-    onDisconnect();
-  }, [ws, onDisconnect]);
+  const roleFlags = getRoleFlags(userType);
+  const myUser = game?.users.find((u) => u.id === userId);
+  const isAdmin = myUser?.isAdmin ?? roleFlags.isAdmin;
 
   const value = {
     ...DEFAULT_VALUE,
@@ -84,33 +38,18 @@ function ConnectedProvider({
     userId,
     userType,
     game,
+    joinInfo,
     sendEvent,
     disconnect,
-    ...getRoleFlags(userType),
+    ...roleFlags,
+    isAdmin,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
 
-// ── Outer Provider (manages join state) ─────────────
-
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [joinInfo, setJoinInfo] = useState<{
-    roomId: string;
-    name: string;
-    userType: UserType;
-  } | null>(null);
-
-  const join = useCallback(
-    (roomId: string, name: string, userType: string) => {
-      setJoinInfo({ roomId, name, userType: userType as UserType });
-    },
-    []
-  );
-
-  const handleDisconnect = useCallback(() => {
-    setJoinInfo(null);
-  }, []);
+  const { joinInfo, join, handleDisconnect } = useGameProvider();
 
   if (joinInfo) {
     return (
@@ -119,6 +58,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         roomId={joinInfo.roomId}
         name={joinInfo.name}
         userType={joinInfo.userType}
+        isAdmin={joinInfo.isAdmin}
+        joinInfo={joinInfo}
         onDisconnect={handleDisconnect}
       >
         {children}
@@ -127,7 +68,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <GameContext.Provider value={{ ...DEFAULT_VALUE, join }}>
+    <GameContext.Provider value={{ ...DEFAULT_VALUE, join, joinInfo: null }}>
       {children}
     </GameContext.Provider>
   );

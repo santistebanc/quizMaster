@@ -1,6 +1,13 @@
 import { createContext, useContext } from "react";
 import type { Game, ClientMessage, ConnectionUserType } from "./shared";
 
+export interface JoinInfo {
+  roomId: string;
+  name: string;
+  userType: UserType;
+  isAdmin: boolean;
+}
+
 // ── User Type ───────────────────────────────────────
 
 /** Re-export for backward compatibility; prefer ConnectionUserType from shared. */
@@ -23,8 +30,10 @@ export interface GameContextValue {
   userId: string | null;
   userType: UserType | null;
   game: Game | null;
+  /** Set when we have attempted or are attempting to join a room; null when disconnected / on join form. */
+  joinInfo: JoinInfo | null;
   sendEvent: (event: ClientMessage["event"]) => void;
-  join: (roomId: string, name: string, userType: string) => void;
+  join: (roomId: string, name: string, userType: string, isAdmin: boolean) => void;
   disconnect: () => void;
   isAdmin: boolean;
   isScreen: boolean;
@@ -39,6 +48,7 @@ export const DEFAULT_VALUE: GameContextValue = {
   userId: null,
   userType: null,
   game: null,
+  joinInfo: null,
   sendEvent: NOOP,
   join: NOOP,
   disconnect: NOOP,

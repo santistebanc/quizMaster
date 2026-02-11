@@ -1,15 +1,26 @@
 import * as Logic from "./gameLogic";
 import type { Game } from "./types";
 
+/** Admin events available in every state. Payloads inferred from handler args. */
+const adminHandlers = {
+    userKick: (game: Game, e: { userId: string }) => Logic.userKick(game, e.userId),
+    userSetName: (game: Game, e: { userId: string; name: string }) =>
+        Logic.userSetName(game, e.userId, e.name),
+    userSetAdmin: (game: Game, e: { userId: string }) => Logic.userSetAdmin(game, e.userId),
+    userSetScore: (game: Game, e: { userId: string; points: number }) =>
+        Logic.userSetScore(game, e.userId, e.points),
+};
+
 /**
  * The State Machine Definition
- * 
+ *
  * Maps State -> Event -> (game, payload) => void.
  * The payload type is inferred from the second argument.
  */
 export const MACHINE = {
     Lobby: {
         _tags: [],
+        ...adminHandlers,
         $start: (game: Game) => {
             if (game.currentRound === null) {
                 game.currentRound = 0;
@@ -21,6 +32,7 @@ export const MACHINE = {
 
     CategoryReveal: {
         _tags: ["pre-question", "in-round"],
+        ...adminHandlers,
         _timeout: { eventType: "$next" as const, getMs: (g: Game) => g.config.categoryTimeout },
         $next: (game: Game) => {
             Logic.initReveal(game);
@@ -30,6 +42,7 @@ export const MACHINE = {
 
     Questioning: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         _timeout: {
             eventType: "wordTick" as const,
             getMs: (g: Game) => {
@@ -57,6 +70,7 @@ export const MACHINE = {
 
     QuestioningComplete: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         _timeout: { eventType: "$next" as const, getMs: (g: Game) => g.config.beforeOptionsTimeout },
         playerBuzz: (game: Game, payload: { playerId: string }) => {
             Logic.addBuzzAnswer(game, payload.playerId);
@@ -70,6 +84,7 @@ export const MACHINE = {
 
     GivingAnswer: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         playerBuzz: (game: Game, payload: { playerId: string }) => {
             Logic.addBuzzAnswer(game, payload.playerId);
         },
@@ -88,6 +103,7 @@ export const MACHINE = {
 
     AnswerEvaluation: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         $correct: (game: Game) => {
             const currentBuzzer = Logic.getCurrentBuzzer(game);
             if (currentBuzzer) {
@@ -111,6 +127,7 @@ export const MACHINE = {
 
     AnswerCorrect: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         $next: (game: Game) => {
             Logic.finishRoundToNextOrGameOver(game);
         },
@@ -118,6 +135,7 @@ export const MACHINE = {
 
     AnswerWrong: {
         _tags: ["question-phase", "in-round"],
+        ...adminHandlers,
         $next: (game: Game) => {
             Logic.resolveNextAfterWrongOrSkip(game);
         },
@@ -125,6 +143,7 @@ export const MACHINE = {
 
     OptionsReveal: {
         _tags: ["in-round"],
+        ...adminHandlers,
         _timeout: { eventType: "$next" as const, getMs: (g: Game) => g.config.optionsTimeout },
         selectOption: (game: Game, payload: { playerId: string; answerGiven: string }) => {
             Logic.addOptionAnswer(game, payload.playerId, payload.answerGiven);
@@ -137,6 +156,7 @@ export const MACHINE = {
 
     CorrectOptionReveal: {
         _tags: ["scoring-done", "in-round"],
+        ...adminHandlers,
         $next: (game: Game) => {
             Logic.finishRoundToNextOrGameOver(game);
         },
@@ -144,6 +164,7 @@ export const MACHINE = {
 
     AnswerReveal: {
         _tags: ["in-round"],
+        ...adminHandlers,
         $next: (game: Game) => {
             Logic.finishRoundToNextOrGameOver(game);
         },
@@ -151,10 +172,12 @@ export const MACHINE = {
 
     GameOver: {
         _tags: [],
+        ...adminHandlers,
         $reset: (game: Game) => {
             game.state = "Lobby";
             game.currentRound = null;
             game.optionsRevealedThisRound = false;
+            game.pointsOverride = undefined;
             Logic.resetAllAnswers(game);
         },
     },

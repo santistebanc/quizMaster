@@ -1,11 +1,8 @@
-import { useCurrentGame } from "../../hooks/useCurrentGame";
-import type { Answer } from "../../shared";
+import { useScoringView } from "../../hooks/useScoringView";
 
 export function ScoringView() {
-  const currentGame = useCurrentGame();
-  if (!currentGame) return null;
-
-  const { players, roundAnswers, getPoints } = currentGame;
+  const { visible, rows } = useScoringView();
+  if (!visible) return null;
 
   return (
     <div className="round-screen scoring-screen">
@@ -21,29 +18,24 @@ export function ScoringView() {
           </tr>
         </thead>
         <tbody>
-          {roundAnswers.map((a: Answer) => {
-            const name =
-              players.find((p) => p.id === a.playerId)?.name ?? a.playerId;
-            const total = getPoints(a.playerId);
-            return (
-              <tr key={a.playerId}>
-                <td className="scoring-name">{name}</td>
-                <td className="scoring-answer">{a.answerGiven ?? "—"}</td>
-                <td>
-                  <span
-                    className={`badge badge-${a.evaluation ?? "unknown"}`}
-                  >
-                    {a.evaluation ?? "—"}
-                  </span>
-                </td>
-                <td className="scoring-points">
-                  {a.pointsGiven > 0 ? "+" : ""}
-                  {a.pointsGiven}
-                </td>
-                <td className="scoring-total">{total}</td>
-              </tr>
-            );
-          })}
+          {rows.map((row) => (
+            <tr key={row.playerId}>
+              <td className="scoring-name">{row.name}</td>
+              <td className="scoring-answer">{row.answerGiven}</td>
+              <td>
+                <span
+                  className={`badge badge-${row.evaluation ?? "unknown"}`}
+                >
+                  {row.evaluation ?? "—"}
+                </span>
+              </td>
+              <td className="scoring-points">
+                {row.pointsGiven > 0 ? "+" : ""}
+                {row.pointsGiven}
+              </td>
+              <td className="scoring-total">{row.total}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

@@ -1,11 +1,12 @@
-import { useCurrentGame } from "../../hooks/useCurrentGame";
+import { useCategoryRevealView } from "../../hooks/useCategoryRevealView";
 
 export function CategoryRevealView() {
-  const currentGame = useCurrentGame();
-  if (!currentGame) return null;
+  const { visible, category } = useCategoryRevealView();
+  if (!visible) return null;
+
   return (
     <div className="round-screen category-screen">
-      <h1 className="category-text">{currentGame.question?.category ?? ""}</h1>
+      <h1 className="category-text">{category}</h1>
     </div>
   );
 }

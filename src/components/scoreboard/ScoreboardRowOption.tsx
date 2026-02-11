@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Answer, Question } from "../../shared";
 import { CorrectIcon, WrongIcon } from "../icons/CorrectWrongIcons";
 import { UserTypeIcon } from "../icons/UserTypeIcons";
@@ -9,15 +10,17 @@ interface Props {
   question: Question | null;
   scoringDone: boolean;
   totalPoints: number;
+  action?: ReactNode;
 }
 
-export function RoundBoardRowOption({
+export function ScoreboardRowOption({
   name,
   isAdmin,
   answer: a,
   question,
-  scoringDone,
+  scoringDone: _scoringDone,
   totalPoints,
+  action,
 }: Props) {
   const optionCorrect = question && a.answerGiven === question.answer;
 
@@ -30,7 +33,7 @@ export function RoundBoardRowOption({
     ) : null;
 
   return (
-    <div className="answer-row answer-row-option">
+    <div className={`answer-row answer-row-option ${action ? "answer-row-with-action" : ""}`}>
       <span className="answer-name-cell">
         <UserTypeIcon
           kind={isAdmin ? "admin" : "player"}
@@ -53,6 +56,7 @@ export function RoundBoardRowOption({
         {pointsInline}
       </span>
       <span className="answer-total">{totalPoints}</span>
+      {action && <span className="answer-row-action-cell">{action}</span>}
     </div>
   );
 }
