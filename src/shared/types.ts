@@ -23,14 +23,6 @@ export interface Game {
   /** Single unified state - derived from the state machine. */
   state: State;
   revealIndex: number;
-  revealWords: string[];
-  revealPaused: boolean;
-  /** True once we've entered OptionsReveal this round; options stay visible until round ends. */
-  optionsRevealedThisRound: boolean;
-  /** Point adjustments (delta) added to earned scores (playerId -> adjustment). */
-  pointsOverride?: Record<string, number>;
-  /** Snapshot of users who disconnected but have answers in rounds (for scoreboard). */
-  pastParticipants?: Record<string, User>;
 }
 
 export interface Config {
@@ -51,11 +43,16 @@ export interface User {
   type: UserKind;
   isAdmin: boolean;
   name: string;
+  /** Connection IDs for this user (e.g. multiple tabs). Server syncs this; empty = disconnected. */
+  connectionIds: string[];
+  /** All answers from this user across rounds. */
+  answers: Answer[];
+  /** Manual score adjustment. Total points = sum(derived answer points) + extraPoints. */
+  extraPoints: number;
 }
 
 export interface Round {
   question: Question;
-  answers: Answer[];
 }
 
 export interface Question {
@@ -71,10 +68,8 @@ export interface Question {
 
 export interface Answer {
   questionId: string;
-  playerId: string;
   answerGiven: string | undefined;
   evaluation: Evaluation | undefined;
-  pointsGiven: number;
   buzzed: boolean;
 }
 
@@ -131,6 +126,8 @@ export type ServerMessage =
 export interface ScoreboardRowData {
   player: User;
   answer: Answer | undefined;
+  /** Derived points for this row's answer (when answer is defined). */
+  answerPoints: number;
   buzzPlace: number | undefined;
   isCurrent: boolean;
   isGivingAnswer: boolean;
@@ -197,9 +194,9 @@ export interface CurrentGameData {
   game: Game;
   players: User[];
   question: Question | null;
-  roundAnswers: Answer[];
-  currentBuzzer: Answer | null;
-  selectedOptions: Answer[];
+  roundAnswers: (Answer & { playerId: string })[];
+  currentBuzzer: (Answer & { playerId: string }) | null;
+  selectedOptions: (Answer & { playerId: string })[];
   state: State;
   revealIndex: number;
   revealWords: string[];

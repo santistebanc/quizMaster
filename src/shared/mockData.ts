@@ -11,7 +11,6 @@ const sampleRounds: Round[] = [
       date_created: "2026-01-01",
       ttsDuration: 2200,
     },
-    answers: [],
   },
   {
     question: {
@@ -23,7 +22,6 @@ const sampleRounds: Round[] = [
       date_created: "2026-01-02",
       ttsDuration: 3000,
     },
-    answers: [],
   },
   {
     question: {
@@ -35,7 +33,6 @@ const sampleRounds: Round[] = [
       date_created: "2026-01-03",
       ttsDuration: 2400,
     },
-    answers: [],
   },
 ];
 
@@ -57,7 +54,4 @@ export const initialGame: Game = {
   config: defaultConfig,
   state: "Lobby",
   revealIndex: -1,
-  revealWords: [],
-  revealPaused: false,
-  optionsRevealedThisRound: false,
 };

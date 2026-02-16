@@ -11,6 +11,8 @@ interface Props {
   iconElement: ReactNode;
   nameElement: ReactNode;
   answer: Answer;
+  /** Derived from answer + config (for display). */
+  answerPoints: number;
   buzzPlace: number | undefined;
   isCurrent: boolean;
   isGivingAnswer: boolean;
@@ -23,6 +25,7 @@ export function ScoreboardRowBuzz({
   iconElement,
   nameElement,
   answer: a,
+  answerPoints,
   buzzPlace,
   isCurrent,
   isGivingAnswer,
@@ -34,10 +37,10 @@ export function ScoreboardRowBuzz({
   const isWrong = a.evaluation === "wrong";
 
   const pointsInline =
-    a.evaluation && a.pointsGiven !== 0 ? (
+    a.evaluation && answerPoints !== 0 ? (
       <span className="answer-points-inline">
-        {a.pointsGiven > 0 ? "+" : ""}
-        {a.pointsGiven}
+        {answerPoints > 0 ? "+" : ""}
+        {answerPoints}
       </span>
     ) : null;
 

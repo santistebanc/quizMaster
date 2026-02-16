@@ -9,15 +9,5 @@ export type UseRoundViewResult = RoundViewState;
 
 export function useRoundView(): UseRoundViewResult {
   const { game } = useGame();
-  return useMemo(
-    () => (game ? getRoundViewState(game) : {
-      inRound: false,
-      state: null,
-      questionVisible: false,
-      optionsVisible: false,
-      showPersistentOptions: false,
-      persistentView: null,
-    }),
-    [game]
-  );
+  return useMemo(() => getRoundViewState(game), [game]);
 }

@@ -17,6 +17,8 @@ interface Props {
   iconElement: ReactNode;
   nameElement: ReactNode;
   answer: Answer;
+  /** Derived from answer + config (for display). */
+  answerPoints: number;
   question: Question | null;
   scoringDone: boolean;
   scoreElement: ReactNode;
@@ -29,6 +31,7 @@ export function ScoreboardRowOption({
   iconElement,
   nameElement,
   answer: a,
+  answerPoints,
   question,
   scoringDone: _scoringDone,
   scoreElement,
@@ -39,10 +42,10 @@ export function ScoreboardRowOption({
   const optionCorrect = question && a.answerGiven === question.answer;
 
   const pointsInline =
-    a.evaluation && a.pointsGiven !== 0 ? (
+    a.evaluation && answerPoints !== 0 ? (
       <span className="answer-points-inline">
-        {a.pointsGiven > 0 ? "+" : ""}
-        {a.pointsGiven}
+        {answerPoints > 0 ? "+" : ""}
+        {answerPoints}
       </span>
     ) : null;
 

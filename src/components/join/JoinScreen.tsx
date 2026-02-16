@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useGame } from "../../GameContext";
 import { useJoinForm } from "../../hooks/useJoinForm";
-import { PlayerIcon, ScreenIcon } from "../icons/UserTypeIcons";
 import "./JoinScreen.css";
 
 const ROOM_ID_MAX = 12;
@@ -23,9 +22,8 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
     setRoomId,
     name,
     setName,
-    role,
-    setRole,
     handleSubmit,
+    handleJoinAsScreen,
     canSubmit,
   } = useJoinForm({ initialRoomId, onJoinSuccess });
 
@@ -80,45 +78,30 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
           )}
         </div>
 
-        <div className="join-row join-role-row">
-          <div className="join-role-switch" role="group" aria-label="Role">
-            <button
-              type="button"
-              className={`join-role-btn ${role === "player" ? "join-role-btn-active" : ""}`}
-              onClick={() => setRole("player")}
-              aria-label="Player"
-              aria-pressed={role === "player"}
-            >
-              <PlayerIcon size={24} />
-              <span className="join-role-label">Player</span>
-            </button>
-            <button
-              type="button"
-              className={`join-role-btn ${role === "screen" ? "join-role-btn-active" : ""}`}
-              onClick={() => setRole("screen")}
-              aria-label="Screen"
-              aria-pressed={role === "screen"}
-            >
-              <ScreenIcon size={24} />
-              <span className="join-role-label">Screen</span>
-            </button>
-          </div>
-        </div>
-
         <label className="join-label">
           <input
             className="join-input"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
-            placeholder={role === "player" ? "Your name" : "Screen name"}
+            onFocus={(e) => e.target.select()}
+            placeholder="Your name"
             maxLength={NAME_MAX}
-            aria-label={role === "player" ? "Your name" : "Screen name"}
+            aria-label="Your name"
           />
         </label>
 
         <button className="join-btn" type="submit" disabled={!canSubmit}>
           Join Room
+        </button>
+        <button
+          type="button"
+          className="join-as-screen-link"
+          onClick={() => handleJoinAsScreen(join)}
+          disabled={!canSubmit}
+          aria-label="Join as screen"
+        >
+          Join as Screen
         </button>
       </form>
     </div>

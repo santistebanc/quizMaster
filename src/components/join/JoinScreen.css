@@ -68,71 +68,25 @@
   color: var(--text-muted);
 }
 
-/* ── Role switch + Admin toggle ─────────────────── */
-.join-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.join-role-row {
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-.join-role-switch {
-  display: flex;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--bg-elevated);
-}
-
-.join-role-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-width: 52px;
-  height: 52px;
-  padding: 0 1rem;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s;
-}
-
-.join-role-label {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-
-.join-role-btn:hover {
-  color: var(--text);
-  background: var(--border);
-}
-
-.join-role-btn-active {
-  color: var(--accent);
-  background: var(--border);
-}
-
 /* ── Name input ─────────────────────────────────── */
 .join-label {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  align-items: center;
 }
 
 .join-input {
   font-family: inherit;
-  font-size: 1.15rem;
+  font-size: 1.5rem;
   padding: 0.65rem 0;
   border: none;
   border-bottom: 2px solid var(--border);
   background: transparent;
   color: var(--text);
+  text-align: center;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .join-input:focus {
@@ -164,6 +118,30 @@
 }
 
 .join-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Join as Screen link ─────────────────────────── */
+.join-as-screen-link {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.join-as-screen-link:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.join-as-screen-link:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }

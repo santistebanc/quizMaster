@@ -3,7 +3,6 @@ import type { Game } from "./types";
 
 /** Admin events available in every state. Payloads inferred from handler args. */
 const adminHandlers = {
-    userKick: (game: Game, e: { userId: string }) => Logic.userKick(game, e.userId),
     userSetName: (game: Game, e: { userId: string; name: string }) =>
         Logic.userSetName(game, e.userId, e.name),
     userSetAdmin: (game: Game, e: { userId: string }) => Logic.userSetAdmin(game, e.userId),
@@ -33,15 +32,12 @@ export const MACHINE = {
             if (game.currentRound >= game.rounds.length) {
                 game.state = "GameOver";
             } else {
-                game.optionsRevealedThisRound = false;
                 game.state = "CategoryReveal";
             }
         },
-        /** Reset game state to initial lobby (clears round counter, answers, and overrides). */
+        /** Reset game state to initial lobby (clears round counter, answers, and points). */
         $reset: (game: Game) => {
             game.currentRound = null;
-            game.optionsRevealedThisRound = false;
-            game.pointsOverride = undefined;
             Logic.resetAllAnswers(game);
         },
     },
@@ -78,8 +74,8 @@ export const MACHINE = {
             game.state = "GivingAnswer";
         },
         $next: (game: Game) => {
-            game.revealIndex = game.revealWords.length - 1;
-            game.optionsRevealedThisRound = true;
+            const words = Logic.getRevealWords(game);
+            game.revealIndex = words.length > 0 ? words.length - 1 : -1;
             game.state = "OptionsReveal";
         },
     },
@@ -93,7 +89,6 @@ export const MACHINE = {
             game.state = "GivingAnswer";
         },
         $next: (game: Game) => {
-            game.optionsRevealedThisRound = true;
             game.state = "OptionsReveal";
         },
     },
@@ -124,9 +119,9 @@ export const MACHINE = {
             const currentBuzzer = Logic.getCurrentBuzzer(game);
             if (currentBuzzer) {
                 Logic.setEvaluation(game, currentBuzzer.playerId, "correct");
-                Logic.givePoints(game);
-                if (game.revealWords.length > 0) {
-                    game.revealIndex = game.revealWords.length - 1;
+                const words = Logic.getRevealWords(game);
+                if (words.length > 0) {
+                    game.revealIndex = words.length - 1;
                 }
                 game.state = "AnswerCorrect";
             }
@@ -135,7 +130,6 @@ export const MACHINE = {
             const currentBuzzer = Logic.getCurrentBuzzer(game);
             if (currentBuzzer) {
                 Logic.setEvaluation(game, currentBuzzer.playerId, "wrong");
-                Logic.givePoints(game);
                 game.state = "AnswerWrong";
             }
         },
@@ -165,7 +159,7 @@ export const MACHINE = {
             Logic.addOptionAnswer(game, payload.playerId, payload.answerGiven);
         },
         $next: (game: Game) => {
-            Logic.givePoints(game);
+            Logic.setOptionEvaluations(game);
             game.state = "CorrectOptionReveal";
         },
     },

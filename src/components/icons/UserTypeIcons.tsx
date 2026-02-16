@@ -85,8 +85,8 @@ export function DisconnectedIcon({ className, size = defaultSize }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
-      title="Disconnected"
     >
+      <title>Disconnected</title>
       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
       <circle cx="12" cy="7" r="4" />
       <path d="M4 4l16 16" strokeWidth="2.5" />

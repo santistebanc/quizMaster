@@ -33,10 +33,28 @@ interface UserPrefs {
 export default class QuizServer implements Party.Server {
   game: Game;
   private stateTimer: ReturnType<typeof setTimeout> | null = null;
+  /** userId -> set of connection.id; one user can have multiple connections (e.g. multiple tabs). */
+  private userConnectionIds = new Map<string, Set<string>>();
 
   constructor(readonly room: Party.Room) {
     this.game = structuredClone(initialGame);
     this.game.roomId = room.id;
+  }
+
+  private addConnectionForUser(userId: string, connectionId: string): void {
+    let set = this.userConnectionIds.get(userId);
+    if (!set) {
+      set = new Set();
+      this.userConnectionIds.set(userId, set);
+    }
+    set.add(connectionId);
+  }
+
+  private removeConnectionForUser(userId: string, connectionId: string): void {
+    const set = this.userConnectionIds.get(userId);
+    if (!set) return;
+    set.delete(connectionId);
+    if (set.size === 0) this.userConnectionIds.delete(userId);
   }
 
   private userPrefsKey(deviceId: string): string {
@@ -93,17 +111,24 @@ export default class QuizServer implements Party.Server {
       if (name === "") name = "Anonymous";
     }
 
+    this.addConnectionForUser(userId, connection.id);
+    const nextConnectionIds = Array.from(this.userConnectionIds.get(userId) ?? []);
+
     const existingUser = this.game.users.find((u) => u.id === userId);
     if (existingUser) {
       existingUser.name = name;
       existingUser.type = storedType;
       existingUser.isAdmin = isAdmin;
+      existingUser.connectionIds = nextConnectionIds;
     } else {
       const user: User = {
         id: userId,
         type: storedType,
         isAdmin,
         name,
+        connectionIds: nextConnectionIds,
+        answers: [],
+        extraPoints: 0,
       };
       this.game.users = [...this.game.users, user];
     }
@@ -113,7 +138,6 @@ export default class QuizServer implements Party.Server {
     if (user && deviceId) {
       await this.saveUserPrefs(deviceId, user);
     }
-
     connection.setState({ userId, userType: userTypeRaw });
     connection.send(sendableMsg(serverMsg.welcome(userId)));
     this.afterStateChange();
@@ -143,14 +167,6 @@ export default class QuizServer implements Party.Server {
       }
     }
 
-    if (event.type === "userKick" && typeof event.userId === "string") {
-      for (const conn of this.room.getConnections()) {
-        const state = getConnectionState(conn.state);
-        if (state?.userId === event.userId) {
-          conn.close();
-        }
-      }
-    }
     this.afterStateChange();
   }
 
@@ -159,24 +175,14 @@ export default class QuizServer implements Party.Server {
     const userId = state?.userId;
     if (!userId) return;
 
-    const hasOtherConnection = [...this.room.getConnections()].some(
-      (c) => c.id !== connection.id && getConnectionState(c.state)?.userId === userId
-    );
-
-    if (!hasOtherConnection) {
-      const user = this.game.users.find((u) => u.id === userId);
-      if (user && user.type === "player") {
-        this.game.pastParticipants = {
-          ...this.game.pastParticipants,
-          [userId]: { ...user },
-        };
-      }
-      this.game.users = this.game.users.filter((u) => u.id !== userId);
-      this.broadcastState();
-    }
+    this.removeConnectionForUser(userId, connection.id);
+    this.broadcastState();
   }
 
   broadcastState() {
+    for (const u of this.game.users) {
+      u.connectionIds = Array.from(this.userConnectionIds.get(u.id) ?? []);
+    }
     this.room.broadcast(sendableMsg(serverMsg.sync(this.game)));
   }
 

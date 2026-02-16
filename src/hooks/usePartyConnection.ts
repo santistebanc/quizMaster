@@ -1,11 +1,16 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import usePartySocket from "partysocket/react";
 import type { Game, ServerMessage, ClientMessage } from "../shared";
 import type { UserType } from "../GameContext";
 
+/** localStorage key for the persistent user id (sent to server as deviceId). */
 const DEVICE_ID_KEY = "quizmaster_device_id";
 
-function getDeviceId(): string {
+/**
+ * User id: a randomly generated string, persisted in localStorage as deviceId.
+ * Same id is reused on reconnect so the server recognizes the user.
+ */
+function getOrCreateUserId(): string {
   let id = localStorage.getItem(DEVICE_ID_KEY);
   if (!id) {
     id = crypto.randomUUID();
@@ -46,14 +51,17 @@ export function usePartyConnection({
       ? import.meta.env.VITE_PARTYKIT_HOST
       : "localhost:1999";
 
+  const deviceId = getOrCreateUserId();
+  /** Unique per tab so each connection gets messages; server still identifies user via query.deviceId. */
+  const connectionId = useMemo(() => crypto.randomUUID(), []);
   const ws = usePartySocket({
     host: partyHost,
     room: roomId,
-    id: getDeviceId(),
+    id: connectionId,
     query: {
       name,
       userType,
-      deviceId: getDeviceId(),
+      deviceId,
       ...(isAdmin ? { admin: "1" } : {}),
     },
     onOpen() {
@@ -68,6 +76,7 @@ export function usePartyConnection({
       if (msg.type === "welcome") {
         setUserId(msg.userId);
       } else if (msg.type === "sync") {
+        console.log("[QuizMaster] game state", msg.game);
         setGame(msg.game);
       } else if (msg.type === "error") {
         console.error("Server error:", msg.message);

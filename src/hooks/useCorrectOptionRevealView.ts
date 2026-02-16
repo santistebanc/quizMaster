@@ -7,7 +7,7 @@ export interface OptionResultRow {
   option: string;
   isCorrect: boolean;
   isMyWrongChoice: boolean;
-  playersWhoChose: Answer[];
+  playersWhoChose: (Answer & { playerId: string })[];
 }
 
 export interface UseCorrectOptionRevealViewResult {

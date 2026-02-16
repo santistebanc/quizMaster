@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { getAnswerPoints } from "../shared";
 import { useCurrentGame } from "./useCurrentGame";
 
 export interface ScoringRow {
@@ -25,12 +26,13 @@ export function useScoringView(): UseScoringViewResult {
     const getPlayerName = (playerId: string) =>
       players.find((p) => p.id === playerId)?.name ?? playerId;
 
+    const { game } = currentGame;
     const rows: ScoringRow[] = roundAnswers.map((a) => ({
       playerId: a.playerId,
       name: getPlayerName(a.playerId),
       answerGiven: a.answerGiven ?? "—",
       evaluation: a.evaluation,
-      pointsGiven: a.pointsGiven ?? 0,
+      pointsGiven: getAnswerPoints(a, game.config),
       total: getPoints(a.playerId),
     }));
 
