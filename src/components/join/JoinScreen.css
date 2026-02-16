@@ -118,41 +118,6 @@
   background: var(--border);
 }
 
-.join-admin-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
-}
-
-.join-admin-btn-corner {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 36px;
-  height: 36px;
-  border-radius: 6px;
-  border-width: 1px;
-}
-
-.join-admin-btn:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
-}
-
-.join-admin-btn-active {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: rgba(255, 209, 0, 0.12);
-}
-
 /* ── Name input ─────────────────────────────────── */
 .join-label {
   display: flex;

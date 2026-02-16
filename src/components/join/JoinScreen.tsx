@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useGame } from "../../GameContext";
 import { useJoinForm } from "../../hooks/useJoinForm";
-import { PlayerIcon, ScreenIcon, AdminIcon } from "../icons/UserTypeIcons";
+import { PlayerIcon, ScreenIcon } from "../icons/UserTypeIcons";
 import "./JoinScreen.css";
 
 const ROOM_ID_MAX = 12;
@@ -25,8 +25,6 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
     setName,
     role,
     setRole,
-    isAdmin,
-    setIsAdmin,
     handleSubmit,
     canSubmit,
   } = useJoinForm({ initialRoomId, onJoinSuccess });
@@ -55,16 +53,6 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
 
   return (
     <div className="join-screen">
-      <button
-        type="button"
-        className={`join-admin-btn join-admin-btn-corner ${isAdmin ? "join-admin-btn-active" : ""}`}
-        onClick={() => setIsAdmin(!isAdmin)}
-        aria-label={isAdmin ? "Admin (on)" : "Admin (off)"}
-        aria-pressed={isAdmin}
-      >
-        <AdminIcon size={16} />
-      </button>
-
       <form className="join-form" onSubmit={(e) => handleSubmit(e, join)}>
         <div className="join-room-box-wrap">
           <p className="join-room-label">ROOM</p>

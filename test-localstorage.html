@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><title>Test LocalStorage</title></head>
+<body>
+<h1>LocalStorage Test</h1>
+<button onclick="localStorage.setItem('quizmaster_isAdmin', 'true'); alert('Set admin=true')">Set Admin True</button>
+<button onclick="alert('isAdmin: ' + localStorage.getItem('quizmaster_isAdmin'))">Check Admin</button>
+<button onclick="localStorage.clear(); alert('Cleared')">Clear All</button>
+<pre id="output"></pre>
+<script>
+setInterval(() => {
+  document.getElementById('output').textContent = JSON.stringify(
+    Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('quizmaster'))),
+    null, 2
+  );
+}, 1000);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import type * as Party from "partykit/server";
 import { processEvent, getStateTimeout, initialGame } from "../src/shared";
-import type { Game, User } from "../src/shared";
+import type { Game, User, UserKind } from "../src/shared";
 import { toUserKind, isAdminType, isConnectionUserType } from "../src/shared";
 import { isClientMessage, serverMsg, sendableMsg } from "../src/shared";
 
@@ -18,6 +18,16 @@ function getConnectionState(state: unknown): ConnectionState | null {
   return typeof o.userId === "string" ? { userId: o.userId } : {};
 }
 
+// ── Server-side user preferences (keyed by deviceId) ──
+
+const USER_PREFS_PREFIX = "user:";
+
+interface UserPrefs {
+  name: string;
+  isAdmin: boolean;
+  type: UserKind;
+}
+
 // ── Server Implementation ───────────────────────────
 
 export default class QuizServer implements Party.Server {
@@ -29,23 +39,59 @@ export default class QuizServer implements Party.Server {
     this.game.roomId = room.id;
   }
 
-  onConnect(connection: Party.Connection, ctx: Party.ConnectionContext) {
-    const url = new URL(ctx.request.url);
-    const name = url.searchParams.get("name") || "Anonymous";
-    const userTypeRaw = url.searchParams.get("userType");
-    const deviceId = url.searchParams.get("deviceId");
+  private userPrefsKey(deviceId: string): string {
+    return USER_PREFS_PREFIX + deviceId;
+  }
 
+  private async loadUserPrefs(deviceId: string): Promise<UserPrefs | null> {
+    const prefs = await this.room.storage.get<UserPrefs>(this.userPrefsKey(deviceId));
+    return prefs ?? null;
+  }
+
+  private async saveUserPrefs(deviceId: string, user: User): Promise<void> {
+    await this.room.storage.put(this.userPrefsKey(deviceId), {
+      name: user.name,
+      isAdmin: user.isAdmin,
+      type: user.type,
+    });
+  }
+
+  async onConnect(connection: Party.Connection, ctx: Party.ConnectionContext) {
+    const url = new URL(ctx.request.url);
+    const deviceId = url.searchParams.get("deviceId");
+    const userId = deviceId || connection.id;
+
+    const userTypeRaw = url.searchParams.get("userType");
     if (!userTypeRaw || !isConnectionUserType(userTypeRaw)) {
       connection.send(sendableMsg(serverMsg.error("Invalid userType. Must be screen, player, or admin.")));
       return;
     }
 
-    const userType = userTypeRaw;
-    const userId = deviceId || connection.id;
-    const storedType = toUserKind(userType);
+    // Connection params: when name is non-empty (form submit), they overwrite server storage
+    const nameParam = url.searchParams.get("name")?.trim() ?? "";
+    let name = nameParam;
+    let storedType = toUserKind(userTypeRaw);
     const adminParam = url.searchParams.get("admin");
-    const isAdmin =
-      adminParam === "1" || adminParam === "true" || isAdminType(userType);
+    let isAdmin = adminParam === "1" || adminParam === "true" || isAdminType(userTypeRaw);
+
+    if (deviceId) {
+      const stored = await this.loadUserPrefs(deviceId);
+      if (name !== "") {
+        // Form submit: use name and type from params; keep isAdmin from storage (not in join form)
+        if (stored) {
+          isAdmin = stored.isAdmin;
+        }
+      } else if (stored) {
+        // Refresh/auto-join: use server-stored preferences
+        name = stored.name;
+        isAdmin = stored.isAdmin;
+        storedType = stored.type;
+      } else {
+        name = "Anonymous";
+      }
+    } else {
+      if (name === "") name = "Anonymous";
+    }
 
     const existingUser = this.game.users.find((u) => u.id === userId);
     if (existingUser) {
@@ -62,12 +108,18 @@ export default class QuizServer implements Party.Server {
       this.game.users = [...this.game.users, user];
     }
 
-    connection.setState({ userId, userType });
+    // Persist current user state so future connections use it
+    const user = this.game.users.find((u) => u.id === userId);
+    if (user && deviceId) {
+      await this.saveUserPrefs(deviceId, user);
+    }
+
+    connection.setState({ userId, userType: userTypeRaw });
     connection.send(sendableMsg(serverMsg.welcome(userId)));
     this.afterStateChange();
   }
 
-  onMessage(message: string) {
+  async onMessage(message: string) {
     let parsed: unknown;
     try {
       parsed = JSON.parse(message);
@@ -79,6 +131,18 @@ export default class QuizServer implements Party.Server {
     this.clearStateTimer();
     const event = parsed.event as { type: string; userId?: string };
     processEvent(this.game, parsed.event);
+
+    // Persist name/isAdmin to server storage when user updates them
+    if (
+      (event.type === "userSetName" || event.type === "userSetAdmin") &&
+      typeof event.userId === "string"
+    ) {
+      const user = this.game.users.find((u) => u.id === event.userId);
+      if (user) {
+        await this.saveUserPrefs(event.userId, user);
+      }
+    }
+
     if (event.type === "userKick" && typeof event.userId === "string") {
       for (const conn of this.room.getConnections()) {
         const state = getConnectionState(conn.state);
@@ -100,6 +164,13 @@ export default class QuizServer implements Party.Server {
     );
 
     if (!hasOtherConnection) {
+      const user = this.game.users.find((u) => u.id === userId);
+      if (user && user.type === "player") {
+        this.game.pastParticipants = {
+          ...this.game.pastParticipants,
+          [userId]: { ...user },
+        };
+      }
       this.game.users = this.game.users.filter((u) => u.id !== userId);
       this.broadcastState();
     }

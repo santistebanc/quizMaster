@@ -2,6 +2,7 @@ import { useGame } from "../../GameContext";
 import { BackIcon } from "../icons/BackIcon";
 import { ExitIcon } from "../icons/ExitIcon";
 import { Scoreboard } from "../scoreboard/Scoreboard";
+import { PlayerIcon, AdminIcon } from "../icons/UserTypeIcons";
 import "./RoomSettings.css";
 
 export interface RoomSettingsProps {
@@ -10,11 +11,21 @@ export interface RoomSettingsProps {
 }
 
 export function RoomSettings({ onBack, onExit }: RoomSettingsProps) {
-  const { disconnect } = useGame();
+  const { disconnect, game, userId, sendEvent } = useGame();
+  
+  const currentUser = game?.users.find(u => u.id === userId);
+  const isScreen = currentUser?.type === "screen";
+  const isAdmin = currentUser?.isAdmin ?? false;
 
   const handleExit = () => {
     disconnect();
     onExit();
+  };
+
+  const toggleAdmin = () => {
+    if (currentUser) {
+      sendEvent({ type: "userSetAdmin", userId: currentUser.id });
+    }
   };
 
   return (
@@ -39,6 +50,29 @@ export function RoomSettings({ onBack, onExit }: RoomSettingsProps) {
           Exit room
         </button>
       </header>
+      
+      {isScreen && (
+        <div className="room-settings-section">
+          <button
+            type="button"
+            className={`admin-toggle-btn ${isAdmin ? "admin-toggle-btn-on" : ""}`}
+            onClick={toggleAdmin}
+          >
+            {isAdmin ? (
+              <>
+                <AdminIcon size={20} />
+                <span>Admin Mode</span>
+              </>
+            ) : (
+              <>
+                <PlayerIcon size={20} />
+                <span>Regular Mode</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+      
       <Scoreboard />
     </div>
   );

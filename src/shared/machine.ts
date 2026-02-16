@@ -21,12 +21,28 @@ export const MACHINE = {
     Lobby: {
         _tags: [],
         ...adminHandlers,
+        /** Start game (set round to 0), advance to next round, or go to GameOver if no more rounds. */
         $start: (game: Game) => {
             if (game.currentRound === null) {
                 game.currentRound = 0;
+            } else {
+                game.currentRound++;
             }
+
+            // Check if we've exceeded the number of rounds
+            if (game.currentRound >= game.rounds.length) {
+                game.state = "GameOver";
+            } else {
+                game.optionsRevealedThisRound = false;
+                game.state = "CategoryReveal";
+            }
+        },
+        /** Reset game state to initial lobby (clears round counter, answers, and overrides). */
+        $reset: (game: Game) => {
+            game.currentRound = null;
             game.optionsRevealedThisRound = false;
-            game.state = "CategoryReveal";
+            game.pointsOverride = undefined;
+            Logic.resetAllAnswers(game);
         },
     },
 
@@ -129,7 +145,7 @@ export const MACHINE = {
         _tags: ["question-phase", "in-round"],
         ...adminHandlers,
         $next: (game: Game) => {
-            Logic.finishRoundToNextOrGameOver(game);
+            Logic.finishRoundToLobby(game);
         },
     },
 
@@ -158,7 +174,7 @@ export const MACHINE = {
         _tags: ["scoring-done", "in-round"],
         ...adminHandlers,
         $next: (game: Game) => {
-            Logic.finishRoundToNextOrGameOver(game);
+            Logic.finishRoundToLobby(game);
         },
     },
 
@@ -166,19 +182,16 @@ export const MACHINE = {
         _tags: ["in-round"],
         ...adminHandlers,
         $next: (game: Game) => {
-            Logic.finishRoundToNextOrGameOver(game);
+            Logic.finishRoundToLobby(game);
         },
     },
 
     GameOver: {
         _tags: [],
         ...adminHandlers,
-        $reset: (game: Game) => {
+        /** Exit GameOver screen and return to Lobby without modifying game state. */
+        $exit: (game: Game) => {
             game.state = "Lobby";
-            game.currentRound = null;
-            game.optionsRevealedThisRound = false;
-            game.pointsOverride = undefined;
-            Logic.resetAllAnswers(game);
         },
     },
 };

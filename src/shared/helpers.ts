@@ -30,6 +30,18 @@ function deriveStateEvents(): Record<State, EventType[]> {
 
 export const STATE_EVENTS = deriveStateEvents();
 
+/** Get admin-only event types for a state (events whose name starts with $). */
+export function getAdminEventsForState(state: State): string[] {
+    const allEvents = STATE_EVENTS[state] ?? [];
+    return allEvents.filter((evt) => evt.startsWith("$"));
+}
+
+/** Whether the admin panel should be visible (admin user + game + has admin events). */
+export function isAdminPanelVisible(game: Game | null, isAdmin: boolean): boolean {
+    if (!isAdmin || !game) return false;
+    return getAdminEventsForState(game.state).length > 0;
+}
+
 // ── Type Guards & Converters ────────────────────────
 
 /** Convert connection-time type to stored type (admin → player). */

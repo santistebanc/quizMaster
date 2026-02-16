@@ -12,6 +12,21 @@
   margin-bottom: 0.35rem;
 }
 
+.lobby-round-info {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0.5rem 0 1rem;
+}
+
+.lobby-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
 .lobby-screens {
   margin-top: 0.75rem;
 }

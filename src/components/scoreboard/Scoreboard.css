@@ -28,42 +28,28 @@
   min-width: 0;
 }
 
-.answer-row-with-action {
-  grid-template-columns: auto 1fr auto auto;
-}
-
-.answer-row-action-cell {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.answer-row-action-btn {
-  padding: 0.35rem;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.answer-row-action-btn:hover {
+.answer-row.current-user {
   background: var(--bg-elevated);
-  color: var(--text);
+  margin-left: -0.75rem;
+  margin-right: -0.75rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  border-radius: 6px;
 }
 
-.answer-row-action-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.answer-row-disconnected {
+  opacity: 0.3;
 }
 
-/* ── User actions popover (portaled to body, position set inline) ── */
-.user-actions-popover {
-  min-width: 10rem;
+.answer-row-disconnected .answer-row-disconnected-icon {
+  opacity: 1;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* ── Admin privilege dropdown (portaled to body, position set inline) ── */
+.admin-privilege-dropdown {
+  min-width: 9rem;
   padding: 0.25rem;
   background: var(--bg-elevated);
   border: 2px solid var(--border);
@@ -74,31 +60,136 @@
   gap: 0.125rem;
 }
 
-.user-actions-popover-btn {
-  display: block;
-  width: 100%;
+.admin-privilege-option {
   padding: 0.5rem 0.75rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  font-weight: 500;
-  text-align: left;
-  color: var(--text);
-  background: transparent;
   border: none;
   border-radius: 6px;
+  background: transparent;
+  color: var(--text);
   cursor: pointer;
+  text-align: left;
+  font-size: 0.95rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background 0.15s;
 }
 
-.user-actions-popover-btn:hover {
+.admin-privilege-option:hover {
+  background: var(--bg);
+}
+
+.admin-privilege-option-active {
+  background: var(--border);
+  font-weight: 600;
+}
+
+.admin-privilege-option-active:hover {
   background: var(--border);
 }
 
-.user-actions-popover-btn-danger {
-  color: var(--wrong);
+/* ── Score Breakdown (Game Over) ── */
+.score-breakdown {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-bottom: 1rem;
+  background: var(--bg-elevated);
 }
 
-.user-actions-popover-btn-danger:hover {
-  background: rgba(229, 57, 53, 0.12);
+.score-breakdown-disconnected {
+  opacity: 0.3;
+}
+
+.score-breakdown-disconnected .score-breakdown-disconnected-icon {
+  opacity: 1;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.score-breakdown-header {
+  display: grid;
+  grid-template-columns: 1fr 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 0.75rem;
+}
+
+.score-breakdown-header > *:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-breakdown-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.score-breakdown-item {
+  display: grid;
+  grid-template-columns: 1fr auto 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--bg);
+  border-radius: 6px;
+}
+
+.score-breakdown-adjustment {
+  background: var(--border);
+  font-weight: 600;
+}
+
+.score-breakdown-label {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.score-breakdown-round {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.score-breakdown-category {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.score-breakdown-answer {
+  font-size: 0.95rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.score-breakdown-icon {
+  flex-shrink: 0;
+}
+
+.score-breakdown-points {
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-breakdown-points-positive {
+  color: var(--correct);
+}
+
+.score-breakdown-points-negative {
+  color: var(--wrong);
 }
 
 .answer-name-cell {
@@ -106,6 +197,37 @@
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
+}
+
+.answer-option-selected-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+}
+
+.answer-name-icon-wrapper {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.answer-name-icon-clickable {
+  cursor: pointer;
+  padding: 0.25rem;
+  margin: -0.25rem;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.answer-name-icon-clickable:hover {
+  background: var(--bg-elevated);
+}
+
+.answer-name-icon-clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .answer-name-icon {
@@ -124,6 +246,41 @@
   min-width: 0;
   overflow-wrap: break-word;
   word-break: break-word;
+}
+
+.answer-name-editable {
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  margin: -0.15rem -0.35rem;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.answer-name-editable:hover {
+  background: var(--bg-elevated);
+}
+
+.answer-name-editable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.answer-name-input {
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.15rem 0.35rem;
+  margin: -0.15rem -0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.answer-name-input:focus {
+  outline: none;
 }
 
 .answer-row-answer-cell {
@@ -260,4 +417,46 @@
   justify-self: end;
   min-width: 2rem;
   text-align: right;
+}
+
+.answer-total-editable {
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem -0.5rem;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.answer-total-editable:hover {
+  background: var(--bg-elevated);
+}
+
+.answer-total-editable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.answer-total-input {
+  font-family: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--bg-elevated);
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem -0.5rem;
+  width: 4rem;
+  text-align: right;
+  justify-self: end;
+}
+
+.answer-total-input:focus {
+  outline: none;
+}
+
+.answer-total-input::-webkit-inner-spin-button,
+.answer-total-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }

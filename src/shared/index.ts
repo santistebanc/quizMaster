@@ -13,6 +13,7 @@ export * from "./helpers";
 
 // Game logic (getters, mutations, helpers)
 export * from "./gameLogic";
+export { getWinners, hasAdminUsers } from "./gameLogic";
 
 // Mock data and initial state
 export { initialGame } from "./mockData";

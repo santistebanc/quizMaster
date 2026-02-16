@@ -1,11 +1,28 @@
 /**
  * Game Logic - All getters, mutations, and helpers in one place.
- * 
+ *
  * This is the single source of truth for all game state operations.
  * Import from here (via shared/index.ts) for any game logic needs.
  */
 
-import type { State, Game, Round, Answer, User, Question, Evaluation, Config } from "./types";
+import type {
+  State,
+  Game,
+  Round,
+  Answer,
+  User,
+  Question,
+  Evaluation,
+  Config,
+  ScoreboardRowData,
+  ScoreBreakdownItem,
+  PlayerScoreBreakdown,
+  RoundViewState,
+  BuzzerButtonState,
+  LobbyState,
+  RoundLabelState,
+  CurrentGameData,
+} from "./types";
 import { MACHINE } from "./machine";
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -33,7 +50,36 @@ export function getPlayers(game: Game): User[] {
     return game.users.filter((u) => u.type === "player");
 }
 
+/** All player IDs that have at least one answer in any round. */
+function getParticipantPlayerIds(game: Game): Set<string> {
+    const ids = new Set<string>();
+    for (const round of game.rounds) {
+        for (const a of round.answers) {
+            ids.add(a.playerId);
+        }
+    }
+    return ids;
+}
 
+/** Players (current) plus past participants who have entries in answers. Used for scoreboard. */
+export function getPlayersIncludingPast(game: Game): User[] {
+    const currentPlayers = getPlayers(game);
+    const participantIds = getParticipantPlayerIds(game);
+    const currentIds = new Set(currentPlayers.map((p) => p.id));
+    const past = game.pastParticipants ?? {};
+    const pastPlayers: User[] = [];
+    for (const id of participantIds) {
+        if (!currentIds.has(id) && past[id]) {
+            pastPlayers.push(past[id]);
+        }
+    }
+    return [...currentPlayers, ...pastPlayers];
+}
+
+/** Get all users who are screens. */
+export function getScreens(game: Game): User[] {
+    return game.users.filter((u) => u.type === "screen");
+}
 
 /** Get the current buzzer (first unevaluated buzzer), or null. */
 export function getCurrentBuzzer(game: Game): Answer | null {
@@ -50,14 +96,248 @@ export function getSelectedOptions(game: Game): Answer[] {
     );
 }
 
-/** Get total points for a player across all rounds (uses pointsOverride if set). */
+/** Get total points for a player across all rounds (with adjustment if set). */
 export function getPlayerPoints(game: Game, playerId: string): number {
-    const override = game.pointsOverride?.[playerId];
-    if (typeof override === "number") return override;
     const allAnswers = game.rounds.flatMap((r) => r.answers);
-    return allAnswers
+    const earnedPoints = allAnswers
         .filter((a) => a.playerId === playerId)
         .reduce((total, a) => total + a.pointsGiven, 0);
+    
+    // Add any point adjustment (delta)
+    const adjustment = game.pointsOverride?.[playerId];
+    return earnedPoints + (adjustment ?? 0);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// VIEW / UI GETTERS (pure; take game and optional context, return derived state)
+// ══════════════════════════════════════════════════════════════════════════════
+
+/** Get lobby state: players, screens, and whether game can start. */
+export function getLobbyState(game: Game): LobbyState {
+    const players = getPlayers(game);
+    const screens = getScreens(game);
+    return { players, screens, canStart: players.length > 0 };
+}
+
+/** Get scoreboard rows for the current game (null if no game, [] if no players). */
+/** Check if there are any admin players in the room (screens don't count). */
+export function hasAdminUsers(game: Game): boolean {
+    return game.users.some(u => u.type === "player" && u.isAdmin);
+}
+
+/** Get the winner(s) with the highest score. Returns array in case of tie. */
+export function getWinners(game: Game): User[] {
+    const players = getPlayersIncludingPast(game);
+    if (players.length === 0) return [];
+    
+    const scores = players.map(p => ({
+        player: p,
+        score: getPlayerPoints(game, p.id)
+    }));
+    
+    const maxScore = Math.max(...scores.map(s => s.score));
+    return scores.filter(s => s.score === maxScore).map(s => s.player);
+}
+
+/** Get detailed score breakdown for each player (used in GameOver). */
+export function getPlayerScoreBreakdowns(game: Game): PlayerScoreBreakdown[] {
+    const players = getPlayersIncludingPast(game);
+    
+    return players.map(player => {
+        const items: ScoreBreakdownItem[] = [];
+        
+        // Add items for each round
+        for (let i = 0; i < game.rounds.length; i++) {
+            const round = game.rounds[i];
+            const answer = round.answers.find(a => a.playerId === player.id);
+            
+            if (answer && answer.evaluation !== undefined) {
+                items.push({
+                    label: `R${i + 1}|${round.question.category.toUpperCase()}`,
+                    answerGiven: answer.answerGiven || "(no answer)",
+                    evaluation: answer.evaluation,
+                    points: answer.pointsGiven,
+                });
+            }
+        }
+        
+        // Add adjustment item if it exists
+        const adjustment = game.pointsOverride?.[player.id];
+        if (adjustment !== undefined && adjustment !== 0) {
+            items.push({
+                label: "Score Adjustment",
+                points: adjustment,
+                isAdjustment: true,
+            });
+        }
+        
+        const totalPoints = getPlayerPoints(game, player.id);
+        const disconnected = !game.users.some((u) => u.id === player.id);
+        return {
+            player,
+            items,
+            totalPoints,
+            disconnected,
+        };
+    }).sort((a, b) => b.totalPoints - a.totalPoints);
+}
+
+export function getScoreboardRows(game: Game): ScoreboardRowData[] | null {
+    const players = getPlayersIncludingPast(game);
+    if (players.length === 0) return [];
+
+    const roundAnswers = getRoundAnswers(game);
+    const currentBuzzer = getCurrentBuzzer(game);
+    const question = getCurrentQuestion(game);
+    const state = game.state;
+    const isGivingAnswer = state === "GivingAnswer";
+    const hideOptionSelections = state === "OptionsReveal";
+
+    const answerMap = new Map(roundAnswers.map((a) => [a.playerId, a]));
+    const buzzerOrder = roundAnswers.filter((a) => a.buzzed);
+    const buzzPlaceByPlayer = new Map<string, number>(
+        buzzerOrder.map((a, i) => [a.playerId, i + 1])
+    );
+
+    const sorted = [...players].sort((a, b) => {
+        const aAnswer = answerMap.get(a.id);
+        const bAnswer = answerMap.get(b.id);
+        const aIsCurrent = currentBuzzer?.playerId === a.id;
+        const bIsCurrent = currentBuzzer?.playerId === b.id;
+        if (aIsCurrent && !bIsCurrent) return -1;
+        if (bIsCurrent && !aIsCurrent) return 1;
+        if (aAnswer && !bAnswer) return -1;
+        if (bAnswer && !aAnswer) return 1;
+        return 0;
+    });
+
+    return sorted.map((player) => {
+        const answer = answerMap.get(player.id);
+        const showAsWaiting = hideOptionSelections && answer && !answer.buzzed;
+        const buzzPlace = answer?.buzzed ? buzzPlaceByPlayer.get(player.id) : undefined;
+        const rowAnswer = showAsWaiting ? undefined : answer;
+        const hasSelectedOption =
+            hideOptionSelections &&
+            !!answer &&
+            !answer.buzzed &&
+            answer.answerGiven != null &&
+            answer.answerGiven !== "";
+        const disconnected = !game.users.some((u) => u.id === player.id);
+        return {
+            player,
+            answer: rowAnswer,
+            buzzPlace,
+            isCurrent: currentBuzzer?.playerId === player.id,
+            isGivingAnswer,
+            scoringDone: isScoringDone(game),
+            question,
+            totalPoints: getPlayerPoints(game, player.id),
+            hasSelectedOption: hasSelectedOption || undefined,
+            disconnected,
+        };
+    });
+}
+
+/** Get round view state (for in-round UI). Returns default when not in round. */
+export function getRoundViewState(game: Game): RoundViewState {
+    const inRound = isInRound(game);
+    if (!inRound) {
+        return {
+            inRound: false,
+            state: null,
+            questionVisible: false,
+            optionsVisible: false,
+            showPersistentOptions: false,
+            persistentView: null,
+        };
+    }
+    const state = game.state;
+    const questionVisible = isQuestionVisible(game);
+    const optionsRevealedThisRound = game.optionsRevealedThisRound ?? false;
+    const optionsVisible =
+        optionsRevealedThisRound &&
+        (state === "OptionsReveal" || state === "CorrectOptionReveal");
+    const persistentView: RoundViewState["persistentView"] =
+        state === "OptionsReveal" ? "options" : state === "CorrectOptionReveal" ? "correct" : null;
+    return {
+        inRound: true,
+        state,
+        questionVisible,
+        optionsVisible,
+        showPersistentOptions: optionsVisible,
+        persistentView,
+    };
+}
+
+function getPlaceLabel(place: number): string {
+    if (place === 1) return "1st";
+    if (place === 2) return "2nd";
+    if (place === 3) return "3rd";
+    if (place >= 4) return `${place}th`;
+    return "";
+}
+
+/** Get buzzer button state for a user (visible, alreadyBuzzed, placeLabel). */
+export function getBuzzerButtonState(game: Game, userId: string | null): BuzzerButtonState {
+    if (!userId) return { visible: false, alreadyBuzzed: false, placeLabel: "" };
+
+    const currentBuzzer = getCurrentBuzzer(game);
+    if (currentBuzzer?.playerId === userId) {
+        return { visible: false, alreadyBuzzed: false, placeLabel: "" };
+    }
+
+    const roundAnswers = getRoundAnswers(game);
+    const myBuzzAnswer = roundAnswers.find((a) => a.playerId === userId && a.buzzed);
+    if (
+        myBuzzAnswer &&
+        (myBuzzAnswer.answerGiven != null || myBuzzAnswer.evaluation !== undefined)
+    ) {
+        return { visible: false, alreadyBuzzed: false, placeLabel: "" };
+    }
+
+    const buzzerOrder = roundAnswers.filter((a) => a.buzzed);
+    const myIndex = buzzerOrder.findIndex((a) => a.playerId === userId);
+    const alreadyBuzzed = myIndex >= 0;
+    const place = alreadyBuzzed ? myIndex + 1 : 0;
+
+    return {
+        visible: true,
+        alreadyBuzzed,
+        placeLabel: getPlaceLabel(place),
+    };
+}
+
+/** Get round label for header (current round index and total). null when not in a round. */
+export function getRoundLabel(game: Game): RoundLabelState | null {
+    if (game.currentRound == null || game.rounds.length === 0) return null;
+    return { current: game.currentRound + 1, total: game.rounds.length };
+}
+
+/** Get user by id from game, or undefined. */
+export function getCurrentUser(game: Game | null, userId: string | null): User | undefined {
+    if (!game || !userId) return undefined;
+    return game.users.find((u) => u.id === userId);
+}
+
+/** Get all commonly needed game data in one call (for useCurrentGame and similar). */
+export function getCurrentGameData(game: Game): CurrentGameData {
+    return {
+        game,
+        players: getPlayers(game),
+        question: getCurrentQuestion(game),
+        roundAnswers: getRoundAnswers(game),
+        currentBuzzer: getCurrentBuzzer(game),
+        selectedOptions: getSelectedOptions(game),
+        state: game.state,
+        revealIndex: game.revealIndex,
+        revealWords: game.revealWords,
+        inRound: isInRound(game),
+        optionsRevealedThisRound: game.optionsRevealedThisRound ?? false,
+        scoringDone: isScoringDone(game),
+        questionVisible: isQuestionVisible(game),
+        questionPhase: isQuestionPhase(game),
+        getPoints: (playerId: string) => getPlayerPoints(game, playerId),
+    };
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -195,6 +475,7 @@ export function givePoints(game: Game): void {
     const round = getCurrentRound(game);
     if (!round) return;
     applyPointsToAnswers(round.answers, game.config);
+    // Point adjustments are kept and applied on top of earned points
 }
 
 /** Clear all answers from all rounds (for game reset). */
@@ -222,21 +503,32 @@ export function userSetName(game: Game, userId: string, name: string): void {
     if (user) user.name = name.trim();
 }
 
-/** Toggle a user's admin flag. */
+/** Toggle a user's admin flag (works for both players and screens). */
 export function userSetAdmin(game: Game, userId: string): void {
     const user = game.users.find((u) => u.id === userId);
-    if (user && user.type === "player") user.isAdmin = !user.isAdmin;
+    if (user) user.isAdmin = !user.isAdmin;
 }
 
-/** Set a player's score override (total points). */
-export function userSetScore(game: Game, playerId: string, points: number): void {
+/** Set a player's score by adjusting their earned points with a delta. */
+export function userSetScore(game: Game, playerId: string, desiredScore: number): void {
     if (!game.pointsOverride) game.pointsOverride = {};
-    const value = Math.max(0, Math.round(points));
-    if (value === 0) {
+    
+    // Calculate current earned points (without adjustment)
+    const earnedPoints = game.rounds.reduce((sum, r) => {
+        const answer = r.answers.find((a) => a.playerId === playerId);
+        return sum + (answer?.pointsGiven ?? 0);
+    }, 0);
+    
+    // Calculate the adjustment needed to reach desired score
+    const adjustment = Math.round(desiredScore) - earnedPoints;
+    
+    // If no adjustment needed, remove any existing adjustment
+    if (adjustment === 0) {
         delete game.pointsOverride[playerId];
         if (Object.keys(game.pointsOverride).length === 0) delete game.pointsOverride;
     } else {
-        game.pointsOverride[playerId] = value;
+        // Store the adjustment (delta), not the absolute score
+        game.pointsOverride[playerId] = adjustment;
     }
 }
 
@@ -287,18 +579,10 @@ export function initReveal(game: Game): void {
     game.revealPaused = false;
 }
 
-/** Transition to next round (CategoryReveal) or GameOver. Call after scoring. */
-export function finishRoundToNextOrGameOver(game: Game): void {
-    if (
-        game.currentRound !== null &&
-        game.currentRound < game.rounds.length - 1
-    ) {
-        game.currentRound++;
-        game.optionsRevealedThisRound = false;
-        game.state = "CategoryReveal";
-    } else {
-        game.state = "GameOver";
-    }
+/** Transition to Lobby after completing a round. Call after scoring. */
+export function finishRoundToLobby(game: Game): void {
+    game.optionsRevealedThisRound = false;
+    game.state = "Lobby";
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

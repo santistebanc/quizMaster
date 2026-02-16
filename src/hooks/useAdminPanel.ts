@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useGame } from "../GameContext";
-import { STATE_EVENTS } from "../shared";
+import { getAdminEventsForState, isAdminPanelVisible } from "../shared";
 
 export interface UseAdminPanelResult {
   visible: boolean;
@@ -11,15 +11,15 @@ export interface UseAdminPanelResult {
 export function useAdminPanel(): UseAdminPanelResult {
   const { isAdmin, sendEvent, game } = useGame();
 
-  const adminEvents = useMemo(() => {
-    if (!isAdmin || !game) return [];
-    const state = game.state;
-    const allEvents = STATE_EVENTS[state] ?? [];
-    return allEvents.filter((evt) => evt.startsWith("$"));
-  }, [isAdmin, game]);
+  const adminEvents = useMemo(
+    () => (game ? getAdminEventsForState(game.state) : []),
+    [game]
+  );
+
+  const visible = isAdminPanelVisible(game, isAdmin);
 
   return {
-    visible: Boolean(isAdmin && game && adminEvents.length > 0),
+    visible,
     adminEvents,
     sendEvent,
   };

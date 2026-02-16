@@ -1,68 +1,18 @@
+import { useMemo } from "react";
 import { useGame } from "../GameContext";
-import type { Game, User, Question, Answer, State } from "../shared";
-import {
-  getPlayers,
-  getCurrentQuestion,
-  getRoundAnswers,
-  getCurrentBuzzer,
-  getPlayerPoints,
-  getSelectedOptions,
-  isScoringDone as checkScoringDone,
-  isQuestionVisible as checkQuestionVisible,
-  isQuestionPhase as checkQuestionPhase,
-  isInRound as checkIsInRound,
-} from "../shared";
+import type { State, User, Question } from "../shared";
+import { getCurrentGameData, getPlayers, getCurrentQuestion, getPlayerPoints } from "../shared";
 
-// ── Full Game Data Hook ─────────────────────────────
-
-export interface CurrentGameData {
-  game: Game;
-  players: User[];
-  question: Question | null;
-  roundAnswers: Answer[];
-  currentBuzzer: Answer | null;
-  selectedOptions: Answer[];
-  /** The unified game state. */
-  state: State;
-  revealIndex: number;
-  revealWords: string[];
-  /** Whether we're currently in a round. */
-  inRound: boolean;
-  /** True if options were revealed this round (OptionsReveal was entered). */
-  optionsRevealedThisRound: boolean;
-  scoringDone: boolean;
-  questionVisible: boolean;
-  questionPhase: boolean;
-  getPoints: (playerId: string) => number;
-}
+// Re-export type for consumers
+export type { CurrentGameData } from "../shared/types";
 
 /**
  * Returns all commonly needed game data in one call,
  * or null if the game isn't loaded yet.
  */
-export function useCurrentGame(): CurrentGameData | null {
+export function useCurrentGame(): import("../shared/types").CurrentGameData | null {
   const { game } = useGame();
-  if (!game) return null;
-
-  const { state } = game;
-
-  return {
-    game,
-    players: getPlayers(game),
-    question: getCurrentQuestion(game),
-    roundAnswers: getRoundAnswers(game),
-    currentBuzzer: getCurrentBuzzer(game),
-    selectedOptions: getSelectedOptions(game),
-    state,
-    revealIndex: game.revealIndex,
-    revealWords: game.revealWords,
-    inRound: checkIsInRound(game),
-    optionsRevealedThisRound: game.optionsRevealedThisRound ?? false,
-    scoringDone: checkScoringDone(game),
-    questionVisible: checkQuestionVisible(game),
-    questionPhase: checkQuestionPhase(game),
-    getPoints: (playerId: string) => getPlayerPoints(game, playerId),
-  };
+  return useMemo(() => (game ? getCurrentGameData(game) : null), [game]);
 }
 
 // ── Focused Selectors (for components that only need one value) ───

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
 import { useGame } from "../GameContext";
-import type { User } from "../shared";
+import { getLobbyState } from "../shared";
 
 export interface UseLobbyResult {
   game: ReturnType<typeof useGame>["game"];
-  players: User[];
-  screens: User[];
+  players: ReturnType<typeof getLobbyState>["players"];
+  screens: ReturnType<typeof getLobbyState>["screens"];
   isAdmin: boolean;
   sendEvent: ReturnType<typeof useGame>["sendEvent"];
   canStart: boolean;
@@ -14,19 +14,14 @@ export interface UseLobbyResult {
 export function useLobby(): UseLobbyResult {
   const { game, sendEvent, isAdmin } = useGame();
 
-  const { players, screens } = useMemo(() => {
-    if (!game) return { players: [], screens: [] };
-    const players = game.users.filter((u: User) => u.type === "player");
-    const screens = game.users.filter((u: User) => u.type === "screen");
-    return { players, screens };
-  }, [game]);
+  const lobbyState = useMemo(() => (game ? getLobbyState(game) : { players: [], screens: [], canStart: false }), [game]);
 
   return {
     game: game ?? null,
-    players,
-    screens,
+    players: lobbyState.players,
+    screens: lobbyState.screens,
     isAdmin,
     sendEvent,
-    canStart: players.length > 0,
+    canStart: lobbyState.canStart,
   };
 }

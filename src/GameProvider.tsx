@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { GameContext, DEFAULT_VALUE, getRoleFlags, type UserType } from "./GameContext";
+import { getCurrentUser } from "./shared";
 import { usePartyConnection } from "./hooks/usePartyConnection";
 import { useGameProvider } from "./hooks/useGameProvider";
 
@@ -29,7 +30,7 @@ function ConnectedProvider({
   });
 
   const roleFlags = getRoleFlags(userType);
-  const myUser = game?.users.find((u) => u.id === userId);
+  const myUser = getCurrentUser(game, userId);
   const isAdmin = myUser?.isAdmin ?? roleFlags.isAdmin;
 
   const value = {

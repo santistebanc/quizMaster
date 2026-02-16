@@ -17,6 +17,7 @@ export interface Game {
   roomId: string;
   users: User[];
   rounds: Round[];
+  /** Index of the current round (0-based). null = game not started. Increments when starting a round from Lobby. */
   currentRound: number | null;
   config: Config;
   /** Single unified state - derived from the state machine. */
@@ -26,8 +27,10 @@ export interface Game {
   revealPaused: boolean;
   /** True once we've entered OptionsReveal this round; options stay visible until round ends. */
   optionsRevealedThisRound: boolean;
-  /** Optional admin override for a player's total score (playerId -> points). */
+  /** Point adjustments (delta) added to earned scores (playerId -> adjustment). */
   pointsOverride?: Record<string, number>;
+  /** Snapshot of users who disconnected but have answers in rounds (for scoreboard). */
+  pastParticipants?: Record<string, User>;
 }
 
 export interface Config {
@@ -121,3 +124,89 @@ export type ServerMessage =
   | { type: "welcome"; userId: string }
   | { type: "sync"; game: Game }
   | { type: "error"; message: string };
+
+// ── View / UI state types (derived from Game via gameLogic) ───────────────────
+
+/** One row of scoreboard data for a player. */
+export interface ScoreboardRowData {
+  player: User;
+  answer: Answer | undefined;
+  buzzPlace: number | undefined;
+  isCurrent: boolean;
+  isGivingAnswer: boolean;
+  scoringDone: boolean;
+  question: Question | null;
+  totalPoints: number;
+  /** True when in OptionsReveal and this player has selected an option (for showing icon in waiting row). */
+  hasSelectedOption?: boolean;
+  /** True when this player has left but has answers in the game (show disconnected state). */
+  disconnected?: boolean;
+}
+
+export interface ScoreBreakdownItem {
+  label: string;
+  answerGiven?: string;
+  evaluation?: Evaluation;
+  points: number;
+  isAdjustment?: boolean;
+}
+
+export interface PlayerScoreBreakdown {
+  player: User;
+  items: ScoreBreakdownItem[];
+  totalPoints: number;
+  /** True when this player has left but has answers in the game (show disconnected state). */
+  disconnected?: boolean;
+}
+
+/** Round view phase for persistent options display. */
+export type PersistentOptionsView = "options" | "correct" | null;
+
+/** Derived state for the round view (in-round UI). */
+export interface RoundViewState {
+  inRound: boolean;
+  state: State | null;
+  questionVisible: boolean;
+  optionsVisible: boolean;
+  showPersistentOptions: boolean;
+  persistentView: PersistentOptionsView;
+}
+
+/** Derived state for the buzzer button. */
+export interface BuzzerButtonState {
+  visible: boolean;
+  alreadyBuzzed: boolean;
+  placeLabel: string;
+}
+
+/** Derived state for the lobby. */
+export interface LobbyState {
+  players: User[];
+  screens: User[];
+  canStart: boolean;
+}
+
+/** Derived state for the game header (round label). */
+export interface RoundLabelState {
+  current: number;
+  total: number;
+}
+
+/** Full derived game data for hooks (getPoints is a function). */
+export interface CurrentGameData {
+  game: Game;
+  players: User[];
+  question: Question | null;
+  roundAnswers: Answer[];
+  currentBuzzer: Answer | null;
+  selectedOptions: Answer[];
+  state: State;
+  revealIndex: number;
+  revealWords: string[];
+  inRound: boolean;
+  optionsRevealedThisRound: boolean;
+  scoringDone: boolean;
+  questionVisible: boolean;
+  questionPhase: boolean;
+  getPoints: (playerId: string) => number;
+}

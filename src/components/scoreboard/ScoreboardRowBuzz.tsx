@@ -2,34 +2,33 @@ import type { ReactNode } from "react";
 import type { Answer } from "../../shared";
 import { BuzzerIcon } from "../icons/BuzzerIcon";
 import { CorrectIcon, WrongIcon } from "../icons/CorrectWrongIcons";
-import { UserTypeIcon } from "../icons/UserTypeIcons";
 
 function placeLabel(place: number): string {
   return place === 1 ? "1st" : place === 2 ? "2nd" : place === 3 ? "3rd" : `${place}th`;
 }
 
 interface Props {
-  name: string;
-  isAdmin?: boolean;
+  iconElement: ReactNode;
+  nameElement: ReactNode;
   answer: Answer;
   buzzPlace: number | undefined;
   isCurrent: boolean;
   isGivingAnswer: boolean;
   scoringDone: boolean;
-  totalPoints: number;
-  action?: ReactNode;
+  scoreElement: ReactNode;
+  extraClassName?: string;
 }
 
 export function ScoreboardRowBuzz({
-  name,
-  isAdmin,
+  iconElement,
+  nameElement,
   answer: a,
   buzzPlace,
   isCurrent,
   isGivingAnswer,
   scoringDone: _scoringDone,
-  totalPoints,
-  action,
+  scoreElement,
+  extraClassName,
 }: Props) {
   const isCorrect = a.evaluation === "correct";
   const isWrong = a.evaluation === "wrong";
@@ -45,14 +44,10 @@ export function ScoreboardRowBuzz({
   const showPlace = !a.answerGiven && buzzPlace != null;
 
   return (
-    <div className={`answer-row answer-row-buzz ${action ? "answer-row-with-action" : ""}`}>
+    <div className={`answer-row answer-row-buzz ${extraClassName || ""}`}>
       <span className="answer-name-cell">
-        <UserTypeIcon
-          kind={isAdmin ? "admin" : "player"}
-          className={`answer-name-icon ${isAdmin ? "answer-name-icon-admin" : ""}`}
-          size={18}
-        />
-        <div className="answer-name">{name}</div>
+        {iconElement}
+        {nameElement}
       </span>
       <div className="answer-row-answer-cell">
         {showPlace && !isCurrent && (
@@ -99,8 +94,7 @@ export function ScoreboardRowBuzz({
           </span>
         )}
       </div>
-      <span className="answer-total">{totalPoints}</span>
-      {action && <span className="answer-row-action-cell">{action}</span>}
+      {scoreElement}
     </div>
   );
 }

@@ -71,6 +71,29 @@ export function ScreenIcon({ className, size = defaultSize }: IconProps) {
   );
 }
 
+/** Disconnected / offline indicator (e.g. player left the game). */
+export function DisconnectedIcon({ className, size = defaultSize }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      title="Disconnected"
+    >
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+      <path d="M4 4l16 16" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
 export type UserTypeIconKind = "player" | "admin" | "screen";
 
 export function UserTypeIcon({

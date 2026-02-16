@@ -4,7 +4,6 @@ import type { ConnectionUserType } from "../shared";
 const ROOM_KEY = "quizmaster_roomId";
 const NAME_KEY = "quizmaster_name";
 const USER_TYPE_KEY = "quizmaster_userType";
-const ADMIN_KEY = "quizmaster_isAdmin";
 
 const ROOM_ID_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -34,14 +33,8 @@ function getStoredRole(): JoinRole {
   return "player";
 }
 
-function getStoredIsAdmin(): boolean {
-  if (localStorage.getItem(USER_TYPE_KEY) === "admin") return true;
-  return localStorage.getItem(ADMIN_KEY) === "1";
-}
-
-/** Derive connection user type from role + admin flag for the join API. */
-function toConnectionUserType(role: JoinRole, isAdmin: boolean): ConnectionUserType {
-  if (role === "player" && isAdmin) return "admin";
+/** Derive connection user type from role for the join API. */
+function toConnectionUserType(role: JoinRole): ConnectionUserType {
   return role;
 }
 
@@ -57,8 +50,6 @@ export interface UseJoinFormResult {
   setName: (value: string) => void;
   role: JoinRole;
   setRole: (value: JoinRole) => void;
-  isAdmin: boolean;
-  setIsAdmin: (value: boolean) => void;
   handleSubmit: (
     e: React.FormEvent,
     join: (roomId: string, name: string, userType: string, isAdmin: boolean) => void
@@ -73,7 +64,6 @@ export function useJoinForm(options: UseJoinFormOptions = {}): UseJoinFormResult
   );
   const [name, setName] = useState(getStoredName);
   const [role, setRole] = useState<JoinRole>(getStoredRole);
-  const [isAdmin, setIsAdmin] = useState(getStoredIsAdmin);
 
   const handleSubmit = useCallback(
     (
@@ -83,17 +73,16 @@ export function useJoinForm(options: UseJoinFormOptions = {}): UseJoinFormResult
       e.preventDefault();
       const trimmedRoom = roomId.trim();
       if (!trimmedRoom) return;
-      const userType = toConnectionUserType(role, isAdmin);
+      const userType = toConnectionUserType(role);
       const nameToSend = name.trim();
       if (!nameToSend) return;
       localStorage.setItem(ROOM_KEY, trimmedRoom);
       localStorage.setItem(NAME_KEY, nameToSend);
       localStorage.setItem(USER_TYPE_KEY, userType);
-      localStorage.setItem(ADMIN_KEY, isAdmin ? "1" : "0");
-      join(trimmedRoom, nameToSend, userType, isAdmin);
+      join(trimmedRoom, nameToSend, userType, false);
       onJoinSuccess?.(trimmedRoom);
     },
-    [roomId, name, role, isAdmin, onJoinSuccess]
+    [roomId, name, role, onJoinSuccess]
   );
 
   const canSubmit = Boolean(name.trim());
@@ -105,8 +94,6 @@ export function useJoinForm(options: UseJoinFormOptions = {}): UseJoinFormResult
     setName,
     role,
     setRole,
-    isAdmin,
-    setIsAdmin,
     handleSubmit,
     canSubmit,
   };

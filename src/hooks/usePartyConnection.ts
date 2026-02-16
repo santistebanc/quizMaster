@@ -41,8 +41,13 @@ export function usePartyConnection({
   const [userId, setUserId] = useState<string | null>(null);
   const [game, setGame] = useState<Game | null>(null);
 
+  const partyHost =
+    typeof import.meta.env.VITE_PARTYKIT_HOST === "string" && import.meta.env.VITE_PARTYKIT_HOST
+      ? import.meta.env.VITE_PARTYKIT_HOST
+      : "localhost:1999";
+
   const ws = usePartySocket({
-    host: "localhost:1999",
+    host: partyHost,
     room: roomId,
     id: getDeviceId(),
     query: {

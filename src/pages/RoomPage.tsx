@@ -7,9 +7,7 @@ import { RoomSettings } from "../components/settings/RoomSettings";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { DynamicBackground } from "../components/DynamicBackground";
 
-const NAME_KEY = "quizmaster_name";
-const USER_TYPE_KEY = "quizmaster_userType";
-const ADMIN_KEY = "quizmaster_isAdmin";
+const ROOM_KEY = "quizmaster_roomId";
 
 function normalizeRoomId(raw: string): string {
   return raw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12) || "";
@@ -26,25 +24,19 @@ export function RoomPage() {
 
   useEffect(() => {
     if (!roomId || connected || autoJoinAttempted.current) return;
-    const name = localStorage.getItem(NAME_KEY)?.trim();
-    const userType = localStorage.getItem(USER_TYPE_KEY);
-    const isAdmin = localStorage.getItem(ADMIN_KEY) === "1";
-    if (name && userType) {
+    const storedRoomId = localStorage.getItem(ROOM_KEY);
+    if (storedRoomId && storedRoomId === roomId) {
       autoJoinAttempted.current = true;
-      join(roomId, name, userType, isAdmin);
+      // Server will use stored name/isAdmin/type for this deviceId; pass defaults for first-time
+      join(roomId, "", "player", false);
     }
   }, [roomId, connected, join]);
 
   const ready = Boolean(connected && userId);
 
-  const hasStoredCredentials = Boolean(
-    typeof localStorage !== "undefined" &&
-      localStorage.getItem(NAME_KEY)?.trim() &&
-      localStorage.getItem(USER_TYPE_KEY)
-  );
-
   // Only show loading when we're in the process of connecting (joinInfo set), not when we were kicked (joinInfo cleared)
-  const showConnecting = joinInfo != null && roomId && hasStoredCredentials && !ready;
+  const hasStoredRoom = Boolean(typeof localStorage !== "undefined" && localStorage.getItem(ROOM_KEY) === roomId);
+  const showConnecting = joinInfo != null && roomId && hasStoredRoom && !ready;
 
   if (!roomId) {
     navigate("/", { replace: true });

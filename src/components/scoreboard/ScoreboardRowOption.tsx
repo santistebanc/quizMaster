@@ -1,27 +1,41 @@
 import type { ReactNode } from "react";
 import type { Answer, Question } from "../../shared";
 import { CorrectIcon, WrongIcon } from "../icons/CorrectWrongIcons";
-import { UserTypeIcon } from "../icons/UserTypeIcons";
+
+function OptionSelectedIcon() {
+  return (
+    <span className="answer-option-selected-icon" title="Selected an option" aria-hidden>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    </span>
+  );
+}
 
 interface Props {
-  name: string;
-  isAdmin?: boolean;
+  iconElement: ReactNode;
+  nameElement: ReactNode;
   answer: Answer;
   question: Question | null;
   scoringDone: boolean;
-  totalPoints: number;
-  action?: ReactNode;
+  scoreElement: ReactNode;
+  extraClassName?: string;
+  /** Show the "selected an option" icon only during OptionsReveal */
+  showOptionSelectedIcon?: boolean;
 }
 
 export function ScoreboardRowOption({
-  name,
-  isAdmin,
+  iconElement,
+  nameElement,
   answer: a,
   question,
   scoringDone: _scoringDone,
-  totalPoints,
-  action,
+  scoreElement,
+  extraClassName,
+  showOptionSelectedIcon,
 }: Props) {
+  const hasSelected = a.answerGiven != null && a.answerGiven !== "";
   const optionCorrect = question && a.answerGiven === question.answer;
 
   const pointsInline =
@@ -33,14 +47,11 @@ export function ScoreboardRowOption({
     ) : null;
 
   return (
-    <div className={`answer-row answer-row-option ${action ? "answer-row-with-action" : ""}`}>
+    <div className={`answer-row answer-row-option ${extraClassName || ""}`}>
       <span className="answer-name-cell">
-        <UserTypeIcon
-          kind={isAdmin ? "admin" : "player"}
-          className={`answer-name-icon ${isAdmin ? "answer-name-icon-admin" : ""}`}
-          size={18}
-        />
-        <div className="answer-name">{name}</div>
+        {iconElement}
+        {nameElement}
+        {showOptionSelectedIcon && hasSelected && <OptionSelectedIcon />}
       </span>
       <span
         className={`answer-option-box answer-row-answer-cell ${
@@ -55,8 +66,7 @@ export function ScoreboardRowOption({
         {a.answerGiven ?? "—"}
         {pointsInline}
       </span>
-      <span className="answer-total">{totalPoints}</span>
-      {action && <span className="answer-row-action-cell">{action}</span>}
+      {scoreElement}
     </div>
   );
 }
