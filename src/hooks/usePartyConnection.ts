@@ -1,16 +1,13 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useRef } from "react";
 import usePartySocket from "partysocket/react";
 import type { Game, ServerMessage, ClientMessage } from "../shared";
 import type { UserType } from "../GameContext";
 
-/** localStorage key for the persistent user id (sent to server as deviceId). */
+/** localStorage key for the client-generated device id (stable across rooms and reconnects). */
 const DEVICE_ID_KEY = "quizmaster_device_id";
 
-/**
- * User id: a randomly generated string, persisted in localStorage as deviceId.
- * Same id is reused on reconnect so the server recognizes the user.
- */
-function getOrCreateUserId(): string {
+/** Client-generated id so the same device keeps the same identity in every room; never overwritten by server. */
+function getOrCreateDeviceId(): string {
   let id = localStorage.getItem(DEVICE_ID_KEY);
   if (!id) {
     id = crypto.randomUUID();
@@ -25,10 +22,14 @@ export interface UsePartyConnectionParams {
   userType: UserType;
   isAdmin: boolean;
   onDisconnect: () => void;
+  /** Called when server sends an error (e.g. invalid userType). Client should show error and clear join state. */
+  onServerError?: (message: string) => void;
 }
 
 export interface UsePartyConnectionResult {
   connected: boolean;
+  /** True when we had welcome and then lost connection (PartySocket will auto-reconnect). */
+  reconnecting: boolean;
   userId: string | null;
   game: Game | null;
   sendEvent: (event: ClientMessage["event"]) => void;
@@ -41,18 +42,21 @@ export function usePartyConnection({
   userType,
   isAdmin,
   onDisconnect,
+  onServerError,
 }: UsePartyConnectionParams): UsePartyConnectionResult {
   const [connected, setConnected] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [game, setGame] = useState<Game | null>(null);
+  const userRequestedDisconnectRef = useRef(false);
+  const hadWelcomeRef = useRef(false);
 
   const partyHost =
     typeof import.meta.env.VITE_PARTYKIT_HOST === "string" && import.meta.env.VITE_PARTYKIT_HOST
       ? import.meta.env.VITE_PARTYKIT_HOST
       : "localhost:1999";
 
-  const deviceId = getOrCreateUserId();
-  /** Unique per tab so each connection gets messages; server still identifies user via query.deviceId. */
+  const deviceId = getOrCreateDeviceId();
+  /** Unique per tab so each connection gets messages; server identifies user via query.deviceId. */
   const connectionId = useMemo(() => crypto.randomUUID(), []);
   const ws = usePartySocket({
     host: partyHost,
@@ -69,17 +73,21 @@ export function usePartyConnection({
     },
     onClose() {
       setConnected(false);
-      onDisconnect();
+      if (userRequestedDisconnectRef.current) {
+        userRequestedDisconnectRef.current = false;
+        onDisconnect();
+      }
     },
     onMessage(evt: MessageEvent) {
       const msg = JSON.parse(evt.data) as ServerMessage;
       if (msg.type === "welcome") {
+        hadWelcomeRef.current = true;
         setUserId(msg.userId);
       } else if (msg.type === "sync") {
-        console.log("[QuizMaster] game state", msg.game);
         setGame(msg.game);
       } else if (msg.type === "error") {
-        console.error("Server error:", msg.message);
+        onServerError?.(msg.message);
+        ws.close();
       }
     },
   });
@@ -94,12 +102,17 @@ export function usePartyConnection({
   );
 
   const disconnect = useCallback(() => {
+    userRequestedDisconnectRef.current = true;
     ws.close();
+    /** Clear join state immediately so we leave the room in the UI; don't wait for onClose. */
     onDisconnect();
   }, [ws, onDisconnect]);
 
+  const reconnecting = hadWelcomeRef.current && !connected;
+
   return {
     connected,
+    reconnecting,
     userId,
     game,
     sendEvent,

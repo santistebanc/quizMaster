@@ -1,8 +1,33 @@
-import { useScoringView } from "../../hooks/useScoringView";
+import { useMemo } from "react";
+import { getAnswerPoints } from "../../shared";
+import { useCurrentGame } from "../../hooks/useCurrentGame";
+
+export interface ScoringRow {
+  playerId: string;
+  name: string;
+  answerGiven: string;
+  evaluation: string | undefined;
+  pointsGiven: number;
+  total: number;
+}
 
 export function ScoringView() {
-  const { visible, rows } = useScoringView();
-  if (!visible) return null;
+  const currentGame = useCurrentGame();
+  const rows: ScoringRow[] = useMemo(() => {
+    if (!currentGame) return [];
+    const { players, roundAnswers, getPoints, game } = currentGame;
+    const getPlayerName = (playerId: string) =>
+      players.find((p) => p.id === playerId)?.name ?? playerId;
+    return roundAnswers.map((a) => ({
+      playerId: a.playerId,
+      name: getPlayerName(a.playerId),
+      answerGiven: a.answerGiven ?? "—",
+      evaluation: a.evaluation,
+      pointsGiven: getAnswerPoints(a, game.config),
+      total: getPoints(a.playerId),
+    }));
+  }, [currentGame]);
+  if (!currentGame) return null;
 
   return (
     <div className="round-screen scoring-screen">

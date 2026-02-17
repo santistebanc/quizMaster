@@ -43,8 +43,8 @@ export interface User {
   type: UserKind;
   isAdmin: boolean;
   name: string;
-  /** Connection IDs for this user (e.g. multiple tabs). Server syncs this; empty = disconnected. */
-  connectionIds: string[];
+  /** Connection IDs for this user (e.g. multiple tabs). Not stored in server game state; injected from connection tracker when building sync payload. Empty/absent = disconnected. */
+  connectionIds?: string[];
   /** All answers from this user across rounds. */
   answers: Answer[];
   /** Manual score adjustment. Total points = sum(derived answer points) + extraPoints. */

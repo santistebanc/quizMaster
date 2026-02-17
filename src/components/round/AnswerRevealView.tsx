@@ -1,7 +1,15 @@
-import { useAnswerRevealView } from "../../hooks/useAnswerRevealView";
+import { useMemo } from "react";
+import { useCurrentGame } from "../../hooks/useCurrentGame";
 
 export function AnswerRevealView() {
-  const { visible, answer } = useAnswerRevealView();
+  const currentGame = useCurrentGame();
+  const { visible, answer } = useMemo(
+    () =>
+      !currentGame
+        ? { visible: false, answer: "" }
+        : { visible: true, answer: currentGame.question?.answer ?? "" },
+    [currentGame]
+  );
   if (!visible) return null;
 
   return (

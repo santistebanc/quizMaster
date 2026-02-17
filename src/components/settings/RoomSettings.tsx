@@ -1,4 +1,5 @@
 import { useGame } from "../../GameContext";
+import { getCurrentUser } from "../../shared";
 import { BackIcon } from "../icons/BackIcon";
 import { ExitIcon } from "../icons/ExitIcon";
 import { Scoreboard } from "../scoreboard/Scoreboard";
@@ -12,8 +13,7 @@ export interface RoomSettingsProps {
 
 export function RoomSettings({ onBack, onExit }: RoomSettingsProps) {
   const { disconnect, game, userId, sendEvent } = useGame();
-  
-  const currentUser = game?.users.find(u => u.id === userId);
+  const currentUser = getCurrentUser(game, userId);
   const isScreen = currentUser?.type === "screen";
   const isAdmin = currentUser?.isAdmin ?? false;
 

@@ -1,9 +1,14 @@
-import { useAnswerResultView } from "../../../hooks/useAnswerResultView";
+import { useMemo } from "react";
+import { useCurrentGame } from "../../../hooks/useCurrentGame";
+import { getAnswerResultViewState } from "../../../shared";
 import { ResultDisplay } from "../ResultDisplay";
 
 export function AnswerCorrectView() {
-  const { visible, answerGiven, correctAnswer } =
-    useAnswerResultView();
+  const currentGame = useCurrentGame();
+  const { visible, answerGiven, correctAnswer } = useMemo(
+    () => getAnswerResultViewState(currentGame),
+    [currentGame]
+  );
   if (!visible) return null;
 
   return (

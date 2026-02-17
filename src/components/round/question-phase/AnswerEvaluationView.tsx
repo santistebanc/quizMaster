@@ -1,8 +1,13 @@
-import { useAnswerEvaluationView } from "../../../hooks/useAnswerEvaluationView";
+import { useMemo } from "react";
+import { useCurrentGame } from "../../../hooks/useCurrentGame";
 
 export function AnswerEvaluationView() {
-  const { visible, answerGiven } = useAnswerEvaluationView();
-  if (!visible || !answerGiven) return null;
+  const currentGame = useCurrentGame();
+  const answerGiven = useMemo(
+    () => currentGame?.currentBuzzer?.answerGiven?.trim() ?? null,
+    [currentGame]
+  );
+  if (!answerGiven) return null;
 
   return (
     <div className="round-screen">

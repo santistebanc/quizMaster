@@ -1,22 +1,14 @@
-import { useState, useRef, useEffect } from "react";
-import { useGame } from "../../GameContext";
 import { useJoinForm } from "../../hooks/useJoinForm";
+import { useEditableText } from "../../hooks/useEditableText";
+import { useGame } from "../../GameContext";
+import { normalizeRoomId } from "../../utils/roomId";
 import "./JoinScreen.css";
 
 const ROOM_ID_MAX = 12;
 const NAME_MAX = 20;
 
-function normalizeRoomInput(value: string): string {
-  return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, ROOM_ID_MAX);
-}
-
-export interface JoinScreenProps {
-  initialRoomId?: string;
-  onJoinSuccess?: (roomId: string) => void;
-}
-
-export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {}) {
-  const { join } = useGame();
+export function JoinScreen() {
+  const { joinError, clearJoinError } = useGame();
   const {
     roomId,
     setRoomId,
@@ -25,44 +17,43 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
     handleSubmit,
     handleJoinAsScreen,
     canSubmit,
-  } = useJoinForm({ initialRoomId, onJoinSuccess });
+  } = useJoinForm();
 
-  const [isEditingRoom, setIsEditingRoom] = useState(false);
-  const roomInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isEditingRoom) roomInputRef.current?.focus();
-  }, [isEditingRoom]);
-
-  const handleRoomBlur = () => {
-    if (roomInputRef.current) {
-      const next = normalizeRoomInput(roomInputRef.current.value);
-      setRoomId(next || roomId);
-    }
-    setIsEditingRoom(false);
-  };
-
-  const handleRoomKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      roomInputRef.current?.blur();
-    }
-  };
+  const roomEdit = useEditableText({
+    value: roomId,
+    onCommit: (v) => setRoomId(v || roomId),
+    normalizeOnCommit: (v) => normalizeRoomId(v, ROOM_ID_MAX),
+    normalizeOnChange: (v) => normalizeRoomId(v, ROOM_ID_MAX),
+    maxLength: ROOM_ID_MAX,
+  });
 
   return (
     <div className="join-screen">
-      <form className="join-form" onSubmit={(e) => handleSubmit(e, join)}>
+      {joinError && (
+        <div className="join-error" role="alert">
+          <span>{joinError}</span>
+          <button
+            type="button"
+            className="join-error-dismiss"
+            onClick={clearJoinError}
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
+        </div>
+      )}
+      <form className="join-form" onSubmit={handleSubmit}>
         <div className="join-room-box-wrap">
           <p className="join-room-label">ROOM</p>
-          {isEditingRoom ? (
+          {roomEdit.isEditing ? (
             <input
-              ref={roomInputRef}
+              ref={roomEdit.inputRef}
               type="text"
               className="join-room-input"
-              value={roomId}
-              onBlur={handleRoomBlur}
-              onKeyDown={handleRoomKeyDown}
-              onChange={(e) => setRoomId(normalizeRoomInput(e.target.value))}
+              value={roomEdit.tempValue}
+              onBlur={roomEdit.commit}
+              onKeyDown={roomEdit.handleKeyDown}
+              onChange={(e) => roomEdit.setTempValue(e.target.value)}
               maxLength={ROOM_ID_MAX}
               aria-label="Room ID"
             />
@@ -70,10 +61,10 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
             <button
               type="button"
               className="join-room-box"
-              onClick={() => setIsEditingRoom(true)}
+              onClick={roomEdit.startEditing}
               aria-label="Room ID (click to edit)"
             >
-              {roomId || "—"}
+              {roomEdit.displayValue || "—"}
             </button>
           )}
         </div>
@@ -97,7 +88,7 @@ export function JoinScreen({ initialRoomId, onJoinSuccess }: JoinScreenProps = {
         <button
           type="button"
           className="join-as-screen-link"
-          onClick={() => handleJoinAsScreen(join)}
+          onClick={handleJoinAsScreen}
           disabled={!canSubmit}
           aria-label="Join as screen"
         >

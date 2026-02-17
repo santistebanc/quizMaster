@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useRef, useState, useCallback } from "react";
 import type { User, ClientMessage } from "../shared";
 import { UserTypeIcon, DisconnectedIcon } from "../components/icons/UserTypeIcons";
 import { AdminPrivilegeDropdown } from "../components/scoreboard/AdminPrivilegeDropdown";
 import { updateStoredName } from "../utils/localStorage";
+import { useEditableText } from "./useEditableText";
+import { useEditableNumber } from "./useEditableNumber";
 
 export interface UseEditablePlayerRowParams {
   player: User;
@@ -35,73 +37,43 @@ export function useEditablePlayerRow({
   disconnectedIconClassName = "answer-row-disconnected-icon",
 }: UseEditablePlayerRowParams): UseEditablePlayerRowResult {
   const [adminDropdownOpen, setAdminDropdownOpen] = useState(false);
-  const [editingName, setEditingName] = useState(false);
-  const [tempName, setTempName] = useState(player.name);
-  const [editingScore, setEditingScore] = useState(false);
-  const [tempScore, setTempScore] = useState(String(totalPoints));
   const iconRef = useRef<HTMLSpanElement>(null);
-  const nameInputRef = useRef<HTMLInputElement>(null);
-  const scoreInputRef = useRef<HTMLInputElement>(null);
 
   const isOwnUser = player.id === currentUserId;
   const canEditName = player.type === "player" && (isAdmin || isOwnUser);
   const canEditAdminPrivilege =
     player.type === "player" && ((isAdmin && !isOwnUser) || (noAdmins && isOwnUser));
 
-  const handleNameClick = () => {
-    if (canEditName) {
-      setTempName(player.name);
-      setEditingName(true);
-      setTimeout(() => nameInputRef.current?.focus(), 0);
-    }
-  };
+  const onNameCommit = useCallback(
+    (trimmed: string) => {
+      if (trimmed && trimmed !== player.name) {
+        sendEvent({ type: "userSetName", userId: player.id, name: trimmed });
+        if (isOwnUser) updateStoredName(trimmed);
+      }
+    },
+    [player.id, player.name, isOwnUser, sendEvent]
+  );
 
-  const handleNameBlur = () => {
-    const trimmed = tempName.trim();
-    if (trimmed && trimmed !== player.name) {
-      sendEvent({ type: "userSetName", userId: player.id, name: trimmed });
-      if (isOwnUser) updateStoredName(trimmed);
-    }
-    setEditingName(false);
-  };
+  const nameEdit = useEditableText({
+    value: player.name,
+    onCommit: onNameCommit,
+    canEdit: canEditName,
+    maxLength: 20,
+    normalizeOnCommit: (s) => s.trim(),
+  });
 
-  const handleNameKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      nameInputRef.current?.blur();
-    }
-    if (e.key === "Escape") {
-      setTempName(player.name);
-      setEditingName(false);
-    }
-  };
+  const onScoreCommit = useCallback(
+    (points: number) => {
+      sendEvent({ type: "userSetScore", userId: player.id, points });
+    },
+    [player.id, sendEvent]
+  );
 
-  const handleScoreClick = () => {
-    if (isAdmin && player.type === "player") {
-      setTempScore(String(totalPoints));
-      setEditingScore(true);
-      setTimeout(() => scoreInputRef.current?.select(), 0);
-    }
-  };
-
-  const handleScoreBlur = () => {
-    const parsed = parseInt(tempScore, 10);
-    if (!isNaN(parsed) && parsed !== totalPoints) {
-      sendEvent({ type: "userSetScore", userId: player.id, points: parsed });
-    }
-    setEditingScore(false);
-  };
-
-  const handleScoreKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      scoreInputRef.current?.blur();
-    }
-    if (e.key === "Escape") {
-      setTempScore(String(totalPoints));
-      setEditingScore(false);
-    }
-  };
+  const scoreEdit = useEditableNumber({
+    value: totalPoints,
+    onCommit: onScoreCommit,
+    canEdit: isAdmin && player.type === "player",
+  });
 
   const rowClassName = [
     isOwnUser && "current-user",
@@ -148,63 +120,63 @@ export function useEditablePlayerRow({
     </span>
   );
 
-  const nameElement = editingName ? (
+  const nameElement = nameEdit.isEditing ? (
     <input
-      ref={nameInputRef}
+      ref={nameEdit.inputRef}
       type="text"
       className="answer-name-input"
-      value={tempName}
-      onChange={(e) => setTempName(e.target.value.slice(0, 20))}
-      onBlur={handleNameBlur}
-      onKeyDown={handleNameKeyDown}
+      value={nameEdit.tempValue}
+      onChange={(e) => nameEdit.setTempValue(e.target.value)}
+      onBlur={nameEdit.commit}
+      onKeyDown={nameEdit.handleKeyDown}
       maxLength={20}
       aria-label="Edit name"
     />
   ) : (
     <div
-      className={`answer-name ${canEditName ? "answer-name-editable" : ""}`}
-      onClick={handleNameClick}
-      role={canEditName ? "button" : undefined}
-      tabIndex={canEditName ? 0 : undefined}
+      className={`answer-name ${nameEdit.canEdit ? "answer-name-editable" : ""}`}
+      onClick={nameEdit.startEditing}
+      role={nameEdit.canEdit ? "button" : undefined}
+      tabIndex={nameEdit.canEdit ? 0 : undefined}
       onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && canEditName) {
+        if ((e.key === "Enter" || e.key === " ") && nameEdit.canEdit) {
           e.preventDefault();
-          handleNameClick();
+          nameEdit.startEditing();
         }
       }}
     >
-      {player.name}
+      {nameEdit.displayValue}
     </div>
   );
 
-  const scoreElement = editingScore ? (
+  const scoreElement = scoreEdit.isEditing ? (
     <input
-      ref={scoreInputRef}
+      ref={scoreEdit.inputRef}
       type="text"
       inputMode="numeric"
       className="answer-total-input"
-      value={tempScore}
-      onChange={(e) => setTempScore(e.target.value)}
-      onBlur={handleScoreBlur}
-      onKeyDown={handleScoreKeyDown}
+      value={scoreEdit.tempValue}
+      onChange={(e) => scoreEdit.setTempValue(e.target.value)}
+      onBlur={scoreEdit.commit}
+      onKeyDown={scoreEdit.handleKeyDown}
       step={1}
       pattern="[-0-9]*"
       aria-label="Edit score"
     />
   ) : (
     <span
-      className={`answer-total ${isAdmin && player.type === "player" ? "answer-total-editable" : ""}`}
-      onClick={handleScoreClick}
-      role={isAdmin && player.type === "player" ? "button" : undefined}
-      tabIndex={isAdmin && player.type === "player" ? 0 : undefined}
+      className={`answer-total ${scoreEdit.canEdit ? "answer-total-editable" : ""}`}
+      onClick={scoreEdit.startEditing}
+      role={scoreEdit.canEdit ? "button" : undefined}
+      tabIndex={scoreEdit.canEdit ? 0 : undefined}
       onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && isAdmin && player.type === "player") {
+        if ((e.key === "Enter" || e.key === " ") && scoreEdit.canEdit) {
           e.preventDefault();
-          handleScoreClick();
+          scoreEdit.startEditing();
         }
       }}
     >
-      {totalPoints}
+      {scoreEdit.displayValue}
     </span>
   );
 

@@ -1,17 +1,18 @@
+import { useGame } from "../../GameContext";
 import { useLobby } from "../../hooks/useLobby";
-import { getRoundLabel } from "../../shared";
 import "./Lobby.css";
 
 export function Lobby() {
-  const { game, isAdmin, sendEvent, canStart } = useLobby();
+  const { joinInfo } = useGame();
+  const { game, isAdmin, sendEvent, canStart, roundLabel } = useLobby();
   if (!game) return null;
-
-  const roundLabel = getRoundLabel(game);
   const hasStarted = game.currentRound !== null;
+  /** Use joinInfo so the title updates immediately when switching rooms; game.roomId can lag. */
+  const roomTitle = joinInfo?.roomId ?? game.roomId;
 
   return (
     <div className="lobby">
-      <h2 className="lobby-title">{game.roomId}</h2>
+      <h2 className="lobby-title">{roomTitle}</h2>
 
       {roundLabel && (
         <p className="lobby-round-info">

@@ -43,7 +43,7 @@
 
 .answer-row-disconnected .answer-row-disconnected-icon {
   opacity: 1;
-  color: var(--text-muted);
+  color: #c83c3c;
   flex-shrink: 0;
 }
 
@@ -104,7 +104,7 @@
 
 .score-breakdown-disconnected .score-breakdown-disconnected-icon {
   opacity: 1;
-  color: var(--text-muted);
+  color: #c83c3c;
   flex-shrink: 0;
 }
 

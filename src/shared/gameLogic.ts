@@ -300,6 +300,20 @@ export function getCurrentGameData(game: Game): CurrentGameData {
     };
 }
 
+/** Answer result view state (AnswerCorrect/AnswerWrong screens): last evaluated answer and correct answer. */
+export function getAnswerResultViewState(
+    currentGame: CurrentGameData | null
+): { visible: boolean; answerGiven: string | undefined; correctAnswer: string | undefined } {
+    if (!currentGame) return { visible: false, answerGiven: undefined, correctAnswer: undefined };
+    const evaluated = currentGame.roundAnswers.filter(
+        (a) => a.buzzed && a.evaluation !== undefined
+    );
+    const last = evaluated[evaluated.length - 1];
+    const answerGiven = last?.answerGiven?.trim();
+    const correctAnswer = currentGame.question?.answer;
+    return { visible: true, answerGiven, correctAnswer };
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // INTERNAL HELPERS
 // ══════════════════════════════════════════════════════════════════════════════

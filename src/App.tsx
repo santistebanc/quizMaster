@@ -3,6 +3,7 @@ import { Routes, Route } from "react-router-dom";
 import { HomePage } from "./pages/HomePage";
 import { RoomPage } from "./pages/RoomPage";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { PageLayout } from "./components/PageLayout";
 import "./App.css";
 
 function App() {
@@ -10,16 +11,16 @@ function App() {
 
   useEffect(() => {
     document.fonts.ready.then(() => {
-      // Wait for the browser to apply fonts to layout before showing content,
-      // avoiding a flash of fallback typography on room refresh.
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setFontsReady(true));
-      });
+      requestAnimationFrame(() => setFontsReady(true));
     });
   }, []);
 
   if (!fontsReady) {
-    return <LoadingScreen ariaLabel="Loading" />;
+    return (
+      <PageLayout>
+        <LoadingScreen ariaLabel="Loading" />
+      </PageLayout>
+    );
   }
 
   return (

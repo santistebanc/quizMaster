@@ -1,8 +1,7 @@
-import { useEffect } from "react";
 import { useGame } from "../../GameContext";
 import type { Game } from "../../shared";
-import { getRoundLabel, STATE, getWinners, isInRound } from "../../shared";
-import confetti from "canvas-confetti";
+import { getRoundLabel, STATE, getWinners, isInRound, getCurrentUser } from "../../shared";
+import { useConfettiOnGameOver } from "../../hooks/useConfettiOnGameOver";
 import "./GameView.css";
 import { Lobby } from "../lobby/Lobby";
 import { RoundView } from "../round/RoundView";
@@ -17,42 +16,16 @@ export interface GameViewProps {
 
 export function GameView({ onOpenSettings }: GameViewProps = {}) {
   const { game, userId, isAdmin, sendEvent } = useGame();
+  useConfettiOnGameOver(game ?? null);
+
   const state: Game["state"] = game?.state ?? "Lobby";
   const inRound = game ? isInRound(game) : false;
   const isGameOver = state === STATE.GameOver;
   const winners = game && isGameOver ? getWinners(game) : [];
 
-  // Trigger confetti when game is over (must run unconditionally to satisfy Rules of Hooks)
-  useEffect(() => {
-    if (isGameOver && winners.length > 0) {
-      const duration = 4000;
-      const animationEnd = Date.now() + duration;
-      const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 10000 };
-
-      const interval = setInterval(() => {
-        const timeLeft = animationEnd - Date.now();
-
-        if (timeLeft <= 0) {
-          clearInterval(interval);
-          return;
-        }
-
-        const particleCount = 50 * (timeLeft / duration);
-        
-        confetti({
-          ...defaults,
-          particleCount,
-          origin: { x: Math.random(), y: Math.random() - 0.2 }
-        });
-      }, 250);
-
-      return () => clearInterval(interval);
-    }
-  }, [isGameOver, winners.length]);
-
   if (!game) return null;
 
-  const currentUser = game.users.find((u) => u.id === userId);
+  const currentUser = getCurrentUser(game, userId);
   const isScreen = currentUser?.type === "screen";
   const roundLabel = getRoundLabel(game);
 

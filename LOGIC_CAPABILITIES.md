@@ -19,7 +19,7 @@ Each rule uses:
 | **roomId** | string | Room identifier (e.g. URL path). |
 | **currentRound** | number \| null | `null` (game not started), or 0-based index into `rounds`. |
 | **revealIndex** | number | Index into reveal words for word-by-word reveal; `-1` = none shown yet. |
-| **users** | User[] | All users who have joined the room (players + screens). Disconnected users stay in list; `connectionIds` empty = disconnected. |
+| **users** | User[] | All users who have joined the room (players + screens). Disconnected users stay in list; in the sync payload `connectionIds` is injected from the connection tracker (empty = disconnected). |
 | **rounds** | Round[] | One entry per round; each has `question` only (answers live on User). |
 | **config** | Config | Timeouts and point values (see below). |
 
@@ -43,7 +43,7 @@ Each rule uses:
 | **type** | UserKind | `"player"` \| `"screen"`. |
 | **isAdmin** | boolean | Can send admin events and edit names/scores/admin. |
 | **name** | string | Display name. |
-| **connectionIds** | string[] | Connection IDs for this user (e.g. multiple tabs). Server syncs; empty = disconnected. |
+| **connectionIds** | string[] (optional on server) | Connection IDs for this user (e.g. multiple tabs). Not stored in server game state; injected from connection tracker when building sync payload. Empty/absent = disconnected. |
 | **answers** | Answer[] | All answers from this user across rounds. |
 | **extraPoints** | number | Manual score adjustment. Total points = sum(derived answer points) + extraPoints. |
 
@@ -454,8 +454,8 @@ Used for UI and helpers (e.g. `isInRound`, `isQuestionVisible`, `isScoringDone`)
 
 **ON** A connection for a userId closes  
 **IF** —  
-**UPDATE** Remove that connection id from that user's `connectionIds` (server-side map); user stays in `game.users`  
-**DO** Broadcast **sync** (game) so clients see updated `connectionIds`; disconnected = empty `connectionIds`.
+**UPDATE** Remove that connection id from the connection tracker (single source of truth); user stays in `game.users`.  
+**DO** Broadcast **sync** (game with connectionIds injected from tracker) so clients see updated connection state; disconnected = empty `connectionIds` for that user.
 
 **ON** Any game event is processed (client or timer)  
 **IF** —  

@@ -1,10 +1,10 @@
-import { useGivingAnswerView } from "../../../hooks/useGivingAnswerView";
+import { useCurrentGame } from "../../../hooks/useCurrentGame";
 import { BuzzerButton } from "../BuzzerButton";
 import { AnswerInput } from "../AnswerInput";
 
 export function GivingAnswerView() {
-  const { visible } = useGivingAnswerView();
-  if (!visible) return null;
+  const currentGame = useCurrentGame();
+  if (!currentGame) return null;
 
   return (
     <>
