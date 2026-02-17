@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import type { UserType, JoinInfo } from "../GameContext";
 
-export interface UseGameProviderResult {
+export interface UseAppProviderResult {
   joinInfo: JoinInfo | null;
   joinError: string | null;
   join: (roomId: string, name: string, userType: string) => void;
@@ -10,7 +10,7 @@ export interface UseGameProviderResult {
   clearJoinError: () => void;
 }
 
-export function useGameProvider(): UseGameProviderResult {
+export function useAppProvider(): UseAppProviderResult {
   const [joinInfo, setJoinInfo] = useState<JoinInfo | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
 

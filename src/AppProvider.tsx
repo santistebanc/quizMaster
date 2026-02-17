@@ -9,7 +9,7 @@ import {
 } from "./GameContext";
 import { getCurrentUser } from "./shared";
 import { usePartyConnection } from "./hooks/usePartyConnection";
-import { useGameProvider } from "./hooks/useGameProvider";
+import { useAppProvider } from "./hooks/useAppProvider";
 
 /** Provides connection + game + room UI state. Used by RoomPage when we have joinInfo for the room. */
 export function ConnectedProvider({
@@ -62,7 +62,7 @@ export function ConnectedProvider({
 /** Root: all state up until joining a room (join intent, joinError, join, clearJoinError). */
 export function AppProvider({ children }: { children: ReactNode }) {
   const { joinInfo, joinError, join, handleDisconnect, handleServerError, clearJoinError } =
-    useGameProvider();
+    useAppProvider();
 
   const joinScope: JoinContextValue = {
     joinInfo,
